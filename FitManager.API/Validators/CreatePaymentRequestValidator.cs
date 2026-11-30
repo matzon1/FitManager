@@ -7,9 +7,8 @@ namespace FitManager.API.Validators
     {
         public CreatePaymentRequestValidator()
         {
-            RuleFor(x => x.Amount).GreaterThan(0);
-
             RuleFor(x => x.MemberId).GreaterThan(0);
+            RuleFor(x => x.MembershipPlanId).GreaterThan(0);
         }
     }
 }

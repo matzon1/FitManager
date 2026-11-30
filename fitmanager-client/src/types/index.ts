@@ -31,6 +31,14 @@ export interface MemberMembership {
   startDate: string;
   endDate: string;
   status: MembershipStatus;
+  price: number;
+}
+
+export interface MemberMembershipStatus {
+  state: 'New' | 'Active' | 'ExpiringSoon' | 'Expired';
+  endDate: string | null;
+  lastPlanId: number | null;
+  lastPlanName: string | null;
 }
 
 export interface Payment {

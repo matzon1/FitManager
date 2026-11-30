@@ -1,10 +1,11 @@
 import api from './client';
-import type { Member, MembershipPlan, Payment, AttendanceLog, DashboardStats, LoginResponse, MemberMembership } from '../types';
+import type { Member, MembershipPlan, Payment, AttendanceLog, DashboardStats, LoginResponse, MemberMembership, MemberMembershipStatus } from '../types';
 
 export const authApi = {
   login: (username: string, password: string) =>
     api.post<LoginResponse>('/auth/login', { username, password }).then(r => r.data),
 };
+
 
 export const membersApi = {
   getAll: () => api.get<Member[]>('/members').then(r => r.data),
@@ -14,7 +15,11 @@ export const membersApi = {
   update: (id: number, data: Partial<Member>) =>
     api.put(`/members/${id}`, data),
   delete: (id: number) => api.delete(`/members/${id}`),
+  getMembershipStatus: (id: number) => 
+    api.get<MemberMembershipStatus>(`/members/${id}/membership-status`).then(r => r.data),
 };
+
+
 
 export const plansApi = {
   getAll: () => api.get<MembershipPlan[]>('/membershipplans').then(r => r.data),
@@ -31,7 +36,7 @@ export const membershipsApi = {
 
 export const paymentsApi = {
   getAll: () => api.get<Payment[]>('/payments').then(r => r.data),
-  create: (data: { memberId: number; amount: number; status: number; notes: string }) =>
+  create: (data: { memberId: number; membershipPlanId: number; status: number; notes: string }) =>
     api.post<Payment>('/payments', data).then(r => r.data),
 };
 

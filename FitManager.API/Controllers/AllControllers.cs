@@ -67,7 +67,7 @@ public class MemberMembershipsController(AppDbContext db) : ControllerBase
         await db.MemberMemberships
             .Include(mm => mm.Member)
             .Include(mm => mm.MembershipPlan)
-            .Select(mm => new MemberMembershipDto(mm.Id, mm.MemberId, mm.Member.FirstName + " " + mm.Member.LastName, mm.MembershipPlan.Name, mm.StartDate, mm.EndDate, mm.Status.ToString()))
+            .Select(mm => new MemberMembershipDto(mm.Id, mm.MemberId, mm.Member.FirstName + " " + mm.Member.LastName, mm.MembershipPlan.Name, mm.StartDate, mm.EndDate, mm.Status.ToString(), mm.MembershipPlan.Price))
             .ToListAsync();
 
     [HttpPost]
@@ -88,7 +88,7 @@ public class MemberMembershipsController(AppDbContext db) : ControllerBase
         };
         db.MemberMemberships.Add(mm);
         await db.SaveChangesAsync();
-        return Ok(new MemberMembershipDto(mm.Id, mm.MemberId, member.FirstName + " " + member.LastName, plan.Name, mm.StartDate, mm.EndDate, mm.Status.ToString()));
+        return Ok(new MemberMembershipDto(mm.Id, mm.MemberId, member.FirstName + " " + member.LastName, plan.Name, mm.StartDate, mm.EndDate, mm.Status.ToString(), mm.MembershipPlan.Price));
     }
 }
 
@@ -97,7 +97,7 @@ public class MemberMembershipsController(AppDbContext db) : ControllerBase
 [Authorize]
 public class PaymentsController(AppDbContext db, IValidator<CreatePaymentRequest> validator) : ControllerBase
 {
-    
+
     [HttpGet]
     public async Task<IEnumerable<PaymentDto>> GetAll() =>
         await db.Payments
@@ -111,13 +111,55 @@ public class PaymentsController(AppDbContext db, IValidator<CreatePaymentRequest
     {
         var validationResult = await validator.ValidateAsync(req);
         if (!validationResult.IsValid) return ValidationProblem(new ValidationProblemDetails(validationResult.ToDictionary()));
-        var payment = new Payment { MemberId = req.MemberId, Amount = req.Amount, Status = req.Status, Notes = req.Notes, MemberMembershipId = req.MemberMembershipId };
+
+
+        var plan = await db.MembershipPlans
+       .FindAsync(req.MembershipPlanId);
+        if (plan is null || !plan.IsActive) return NotFound("Plan not found.");
+
         var member = await db.Members.FindAsync(req.MemberId);
-        if (member is null) return NotFound("Member not found.");
+        if (member is null) return NotFound("Member not found");
+
+        await using var tx = await db.Database.BeginTransactionAsync();
+
+        int? membershipId = null;
+        if (req.Status == PaymentStatus.Paid)
+        {
+            var latest = await db.MemberMemberships
+                .Where(mm => mm.MemberId == req.MemberId)
+                .OrderByDescending(mm => mm.EndDate)
+                .FirstOrDefaultAsync();
+
+            var start = latest is not null && latest.EndDate > DateTime.UtcNow
+                ? latest.EndDate
+                : DateTime.UtcNow;
+
+            var membership = new MemberMembership
+            {
+                MemberId = member.Id,
+                MembershipPlanId = plan.Id,
+                StartDate = start,
+                EndDate = start.AddMonths(plan.DurationMonths)
+            };
+            db.MemberMemberships.Add(membership);
+            await db.SaveChangesAsync();   // now membership.Id has a value
+            membershipId = membership.Id;
+        }
+
+        var payment = new Payment
+        {
+            MemberId = member.Id,
+            MemberMembershipId = membershipId,
+            Amount = plan.Price,
+            Status = req.Status,
+            Notes = req.Notes
+        };
         db.Payments.Add(payment);
         await db.SaveChangesAsync();
+        await tx.CommitAsync();
+
         return CreatedAtAction(nameof(GetById), new { id = payment.Id },
-    new PaymentDto(payment.Id, payment.MemberId, member.FirstName + " " + member.LastName, payment.Amount, payment.PaymentDate, payment.Status.ToString(), payment.Notes));
+            new PaymentDto(payment.Id, payment.MemberId, member.FirstName + " " + member.LastName, payment.Amount, payment.PaymentDate, payment.Status.ToString(), payment.Notes));
     }
 
     [HttpGet("{id}")]
@@ -199,3 +241,5 @@ public class DashboardController(AppDbContext db) : ControllerBase
         return new DashboardStatsDto(activeMembers, revenueThisMonth, checkInsToday, expiringSoon, recentCheckIns);
     }
 }
+
+
