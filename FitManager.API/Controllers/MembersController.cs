@@ -14,11 +14,25 @@ namespace FitManager.API.Controllers;
 public class MembersController(AppDbContext db) : ControllerBase
 {
     [HttpGet]
-    public async Task<IEnumerable<MemberDto>> GetAll()
+    public async Task<ActionResult<PagedResult<MemberDto>>> GetAll(string? search, int page = 1, int pageSize = 20)
     {
-        return await db.Members
+        page = Math.Max(page, 1);
+        pageSize = Math.Clamp(pageSize, 1, 100);
+        var query =  db.Members.AsQueryable();
+        
+
+        if (!string.IsNullOrWhiteSpace(search))
+        query = query.Where(m => m.FirstName.Contains(search) || m.LastName.Contains(search) || m.Email.Contains(search));
+        var total = await query.CountAsync();
+
+        var items = await query
+            .OrderBy(m => m.LastName).ThenBy(m => m.FirstName)
+            .Skip((page - 1) * pageSize)
+            .Take(pageSize)
             .Select(m => new MemberDto(m.Id, m.FirstName, m.LastName, m.Email, m.Phone, m.DateOfBirth, m.JoinDate, m.Status.ToString()))
             .ToListAsync();
+
+        return new PagedResult<MemberDto>(items, total, page, pageSize);
     }
 
     [HttpGet("{id}")]

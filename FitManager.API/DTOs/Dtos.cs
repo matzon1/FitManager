@@ -11,6 +11,8 @@ public record MemberDto(int Id, string FirstName, string LastName, string Email,
 public record CreateMemberRequest(string FirstName, string LastName, string Email, string Phone, DateTime DateOfBirth);
 public record UpdateMemberRequest(string FirstName, string LastName, string Phone, MemberStatus Status);
 
+public record PagedResult<T>(IEnumerable<T> Items, int TotalCount, int Page, int PageSize);
+
 // Membership Plans
 public record MembershipPlanDto(int Id, string Name, string Description, decimal Price, int DurationMonths, bool IsActive);
 public record CreateMembershipPlanRequest(string Name, string Description, decimal Price, int DurationMonths);
