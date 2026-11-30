@@ -117,7 +117,6 @@ export function MembersPage() {
   const refreshAll = () => {
     queryClient.invalidateQueries({ queryKey: ["members"] });
     queryClient.invalidateQueries({ queryKey: ["payments"] });
-    queryClient.invalidateQueries({ queryKey: ["memberships"] });
     queryClient.invalidateQueries({ queryKey: ["dashboard"] });
   };
 
@@ -368,10 +367,7 @@ export function MembersPage() {
             </Select>
 
             {editError && (
-              <p
-                role="alert"
-                className="text-sm text-danger sm:col-span-2"
-              >
+              <p role="alert" className="text-sm text-danger sm:col-span-2">
                 {editError}
               </p>
             )}

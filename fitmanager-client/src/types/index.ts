@@ -23,17 +23,6 @@ export interface MembershipPlan {
   isActive: boolean;
 }
 
-export interface MemberMembership {
-  id: number;
-  memberId: number;
-  memberName: string;
-  planName: string;
-  startDate: string;
-  endDate: string;
-  status: MembershipStatus;
-  price: number;
-}
-
 export interface MemberMembershipStatus {
   state: 'New' | 'Active' | 'ExpiringSoon' | 'Expired';
   endDate: string | null;

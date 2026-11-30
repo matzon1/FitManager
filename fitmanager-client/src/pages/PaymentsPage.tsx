@@ -92,8 +92,6 @@ export function PaymentsPage() {
       });
       closeForm();
       refetch();
-      // A paid payment creates a membership, so these lists are old now
-      queryClient.invalidateQueries({ queryKey: ["memberships"] });
       queryClient.invalidateQueries({ queryKey: ["membership-status"] });
       queryClient.invalidateQueries({ queryKey: ["dashboard"] });
     } catch (err) {
