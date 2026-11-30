@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { isAxiosError } from "axios";
 import { paymentsApi, membersApi, plansApi } from "../api/endpoints";
-import type { Payment, MemberMembershipStatus } from "../types";
+import type { Payment, MemberMembershipStatus, MemberListItem } from "../types";
 import { Plus } from "lucide-react";
 import { useAuthStore } from "../store/authStore";
 import { parseUtc } from "../utils/dates";
@@ -10,6 +10,7 @@ import Button from "../components/ui/Button";
 import Badge, { type Tone } from "../components/ui/Badge";
 import Card from "../components/ui/Card";
 import { Input, Select } from "../components/ui/Field";
+import MemberSearch from "../components/MemberSearch";
 import { stateTone } from "../utils/memberships";
 import PlanPicker from "./PlanPicker";
 
@@ -30,7 +31,7 @@ function stateText(s: MemberMembershipStatus): string {
   return `Expired on ${date}`;
 }
 
-const emptyForm = { memberId: 0, planId: 0, status: 0, notes: "" };
+const emptyForm = { planId: 0, status: 0, notes: "" };
 
 export function PaymentsPage() {
   const queryClient = useQueryClient();
@@ -41,20 +42,21 @@ export function PaymentsPage() {
   } = useQuery({ queryKey: ["payments"], queryFn: paymentsApi.getAll });
   const [showForm, setShowForm] = useState(false);
   const [form, setForm] = useState(emptyForm);
+  const [member, setMember] = useState<MemberListItem | null>(null);
   const [error, setError] = useState("");
   const role = useAuthStore((s) => s.role);
-  const { data: members } = useQuery({
-    queryKey: ["members"],
-    queryFn: membersApi.getAll,
-  });
+
+  // 0 means "no member selected yet"
+  const memberId = member?.id ?? 0;
+
   const { data: plans } = useQuery({
     queryKey: ["plans"],
     queryFn: plansApi.getAll,
   });
   const { data: status } = useQuery({
-    queryKey: ["membership-status", form.memberId],
-    queryFn: () => membersApi.getMembershipStatus(form.memberId),
-    enabled: form.memberId !== 0,
+    queryKey: ["membership-status", memberId],
+    queryFn: () => membersApi.getMembershipStatus(memberId),
+    enabled: memberId !== 0,
   });
 
   const activePlans = plans?.filter((p) => p.isActive);
@@ -70,12 +72,13 @@ export function PaymentsPage() {
     setShowForm(false);
     setError("");
     setForm(emptyForm);
+    setMember(null);
   };
 
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
     setError("");
-    if (form.memberId === 0) {
+    if (memberId === 0) {
       setError("Please select a member.");
       return;
     }
@@ -85,13 +88,15 @@ export function PaymentsPage() {
     }
     try {
       await paymentsApi.create({
-        memberId: form.memberId,
+        memberId,
         membershipPlanId: planId,
         status: form.status,
         notes: form.notes,
       });
       closeForm();
       refetch();
+      // A paid payment creates a membership, so these lists are old now
+      queryClient.invalidateQueries({ queryKey: ["members"] });
       queryClient.invalidateQueries({ queryKey: ["membership-status"] });
       queryClient.invalidateQueries({ queryKey: ["dashboard"] });
     } catch (err) {
@@ -123,24 +128,45 @@ export function PaymentsPage() {
             onSubmit={handleCreate}
             className="grid grid-cols-1 sm:grid-cols-2 gap-3"
           >
-            <Select
-              aria-label="Member"
-              value={form.memberId}
-              onChange={(e) =>
-                setForm({
-                  ...form,
-                  memberId: Number(e.target.value),
-                  planId: 0,
-                })
-              }
-            >
-              <option value={0}>Select member</option>
-              {members?.map((m) => (
-                <option key={m.id} value={m.id}>
-                  {m.firstName} {m.lastName}
-                </option>
-              ))}
-            </Select>
+            <div className="sm:col-span-2">
+              {member ? (
+                <div className="flex items-center justify-between gap-3">
+                  <span className="font-medium text-foreground">
+                    {member.firstName} {member.lastName}
+                  </span>
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    onClick={() => {
+                      setMember(null);
+                      setForm({ ...form, planId: 0 });
+                    }}
+                  >
+                    Change
+                  </Button>
+                </div>
+              ) : (
+                <MemberSearch onSelect={setMember} />
+              )}
+            </div>
+
+            {memberId !== 0 && status && (
+              <div className="sm:col-span-2">
+                <Badge tone={stateTone[status.state]}>
+                  {stateText(status)}
+                </Badge>
+              </div>
+            )}
+
+            {memberId !== 0 && (
+              <div className="sm:col-span-2">
+                <PlanPicker
+                  plans={activePlans ?? []}
+                  value={planId}
+                  onChange={(id) => setForm({ ...form, planId: id })}
+                />
+              </div>
+            )}
 
             <Select
               aria-label="Payment status"
@@ -155,26 +181,7 @@ export function PaymentsPage() {
               <option value={3}>Refunded</option>
             </Select>
 
-            {form.memberId !== 0 && status && (
-              <div className="sm:col-span-2">
-                <Badge tone={stateTone[status.state]}>
-                  {stateText(status)}
-                </Badge>
-              </div>
-            )}
-
-            {form.memberId !== 0 && (
-              <div className="sm:col-span-2">
-                <PlanPicker
-                  plans={activePlans ?? []}
-                  value={planId}
-                  onChange={(id) => setForm({ ...form, planId: id })}
-                />
-              </div>
-            )}
-
             <Input
-              className="sm:col-span-2"
               aria-label="Notes"
               placeholder="Notes"
               value={form.notes}

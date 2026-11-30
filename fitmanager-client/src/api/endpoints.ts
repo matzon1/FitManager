@@ -14,8 +14,6 @@ export const membersApi = {
         params: { search: search || undefined, page },
       })
       .then(r => r.data),
-   getAll: (): Promise<MemberListItem[]> =>    
-    membersApi.getPage('', 1).then(r => r.items),
   getById: (id: number) => api.get<Member>(`/members/${id}`).then(r => r.data),
   create: (data: Omit<Member, 'id' | 'joinDate' | 'status'>) =>
     api.post<Member>('/members', data).then(r => r.data),
