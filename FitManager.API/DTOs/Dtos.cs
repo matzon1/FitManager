@@ -17,11 +17,12 @@ public record CreateMembershipPlanRequest(string Name, string Description, decim
 
 // Member Memberships
 public record MemberMembershipDto(int Id, int MemberId, string MemberName, string PlanName, DateTime StartDate, DateTime EndDate, string Status, decimal Price);
+public record MemberMembershipStatusDto(string State, DateTime? EndDate, int? LastPlainId, string LastPlanName);
 public record AssignMembershipRequest(int MemberId, int MembershipPlanId, DateTime StartDate);
 
 // Payments
 public record PaymentDto(int Id, int MemberId, string MemberName, decimal Amount, DateTime PaymentDate, string Status, string Notes);
-public record CreatePaymentRequest(int MemberId, decimal Amount, PaymentStatus Status, string Notes, int? MemberMembershipId);
+public record CreatePaymentRequest(int MemberId, int MembershipPlanId, PaymentStatus Status, string Notes);
 
 // Attendance
 public record AttendanceLogDto(int Id, int MemberId, string MemberName, DateTime CheckInTime, DateTime? CheckOutTime);

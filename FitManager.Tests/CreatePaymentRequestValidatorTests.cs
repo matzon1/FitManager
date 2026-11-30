@@ -7,23 +7,39 @@ namespace FitManager.Tests;
 
 public class CreatePaymentRequestValidatorTests
 {
+    private readonly CreatePaymentRequestValidator _validator = new();
+
     [Fact]
     public void Validate_ValidRequest_Passes()
     {
-        var validator = new CreatePaymentRequestValidator();
-        var request = new CreatePaymentRequest(1, 49.99m, PaymentStatus.Paid, "Test", null);
-        var result = validator.Validate(request);
+        var request = new CreatePaymentRequest(1, 1, PaymentStatus.Paid, "Test");
+
+        var result = _validator.Validate(request);
+
         Assert.True(result.IsValid);
     }
 
     [Theory]
-    [InlineData(-5)]
     [InlineData(0)]
-    public void Validate_AmountIsZeroOrNegative_Fails(int amount)
+    [InlineData(-1)]
+    public void Validate_MemberIdIsZeroOrNegative_Fails(int memberId)
     {
-        var validator = new CreatePaymentRequestValidator();
-        var request = new CreatePaymentRequest(1, amount, PaymentStatus.Paid, "Test", null);
-        var result = validator.Validate(request);
+        var request = new CreatePaymentRequest(memberId, 1, PaymentStatus.Paid, "Test");
+
+        var result = _validator.Validate(request);
+
+        Assert.False(result.IsValid);
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(-1)]
+    public void Validate_MembershipPlanIdIsZeroOrNegative_Fails(int membershipPlanId)
+    {
+        var request = new CreatePaymentRequest(1, membershipPlanId, PaymentStatus.Paid, "Test");
+
+        var result = _validator.Validate(request);
+
         Assert.False(result.IsValid);
     }
 }

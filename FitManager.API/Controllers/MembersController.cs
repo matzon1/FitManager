@@ -4,6 +4,7 @@ using FitManager.API.Models;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging.Abstractions;
 
 namespace FitManager.API.Controllers;
 
@@ -66,5 +67,25 @@ public class MembersController(AppDbContext db) : ControllerBase
         db.Members.Remove(member);
         await db.SaveChangesAsync();
         return NoContent();
+    }
+
+    [HttpGet("{id}/membership-status")]
+    public async Task<ActionResult<MemberMembershipStatusDto>> GetMembershipStatus(int id)
+    {
+        var memberExists = await db.Members.AnyAsync(m => m.Id == id);
+        if (!memberExists) return NotFound();
+        var latest = await db.MemberMemberships
+            .Include(mm => mm.MembershipPlan)
+            .Where(mm => mm.MemberId == id)
+            .OrderByDescending(mm => mm.EndDate)
+            .FirstOrDefaultAsync();
+        if (latest is null) return new MemberMembershipStatusDto("New", null, null, null);
+        var now = DateTime.UtcNow;
+        var state = latest.EndDate < now ? "Expired"
+            : latest.EndDate <= now.AddDays(30) ? "Expiring Soon"
+            : "Active";
+        return new MemberMembershipStatusDto(state, latest.EndDate, latest.MembershipPlanId, latest.MembershipPlan.Name);
+       
+
     }
 }
