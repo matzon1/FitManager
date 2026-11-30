@@ -10,19 +10,13 @@ import Button from "../components/ui/Button";
 import Badge, { type Tone } from "../components/ui/Badge";
 import Card from "../components/ui/Card";
 import { Input, Select } from "../components/ui/Field";
+import { stateTone } from "../utils/memberships";
 
 const statusTone: Record<string, Tone> = {
   Paid: "success",
   Pending: "warning",
   Overdue: "danger",
   Refunded: "neutral",
-};
-
-const stateTone: Record<MemberMembershipStatus["state"], Tone> = {
-  New: "info",
-  Active: "success",
-  ExpiringSoon: "warning",
-  Expired: "danger",
 };
 
 function stateText(s: MemberMembershipStatus): string {
