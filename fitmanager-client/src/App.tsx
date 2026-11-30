@@ -6,7 +6,6 @@ import { DashboardPage } from "./pages/DashboardPage";
 import { MembersPage } from "./pages/MembersPage";
 import { PaymentsPage } from "./pages/PaymentsPage";
 import { AttendancePage } from "./pages/AttendancePage";
-import { MembershipsPage } from "./pages/MembershipsPage";
 import { LoginPage } from "./pages/LoginPage";
 
 const queryClient = new QueryClient();
@@ -30,7 +29,6 @@ export default function App() {
                   <Routes>
                     <Route path="/" element={<DashboardPage />} />
                     <Route path="/members" element={<MembersPage />} />
-                    <Route path="/memberships" element={<MembershipsPage />} />
                     <Route path="/payments" element={<PaymentsPage />} />
                     <Route path="/attendance" element={<AttendancePage />} />
                   </Routes>

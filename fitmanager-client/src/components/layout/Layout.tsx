@@ -5,7 +5,6 @@ import {
   X,
   Sun,
   Moon,
-  CreditCard,
   Receipt,
   CalendarCheck,
   LogOut,
@@ -19,7 +18,6 @@ import { useThemeStore } from "../../store/themeStore";
 const navItems = [
   { to: "/", icon: LayoutDashboard, label: "Dashboard" },
   { to: "/members", icon: Users, label: "Members" },
-  { to: "/memberships", icon: CreditCard, label: "Memberships" },
   { to: "/payments", icon: Receipt, label: "Payments" },
   { to: "/attendance", icon: CalendarCheck, label: "Attendance" },
 ];
