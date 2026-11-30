@@ -8,7 +8,7 @@
         {
             if (endDate == null) return "New";
             if (endDate.Value < now) return "Expired";
-            if (endDate.Value <= now.AddDays(ExpiringSoonDays)) return "Expiring Soon";
+            if (endDate.Value <= now.AddDays(ExpiringSoonDays)) return "ExpiringSoon";
             return "Active";
         }
     }
