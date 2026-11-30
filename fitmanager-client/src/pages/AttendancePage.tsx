@@ -1,11 +1,14 @@
-import { useQuery } from "@tanstack/react-query";
-import { attendanceApi, membersApi } from "../api/endpoints";
 import { useState } from "react";
-import { parseUtc } from "../utils/dates";
+import { useQuery } from "@tanstack/react-query";
 import { isAxiosError } from "axios";
+import { attendanceApi } from "../api/endpoints";
+import { parseUtc } from "../utils/dates";
+import { stateLabel, stateTone } from "../utils/memberships";
+import Badge from "../components/ui/Badge";
 import Button from "../components/ui/Button";
 import Card from "../components/ui/Card";
-import { Select } from "../components/ui/Field";
+import MemberSearch from "../components/MemberSearch";
+import type { MemberListItem } from "../types";
 
 export function AttendancePage() {
   const {
@@ -14,13 +17,9 @@ export function AttendancePage() {
     refetch,
   } = useQuery({ queryKey: ["attendance"], queryFn: attendanceApi.getToday });
   const [error, setError] = useState("");
-  const [memberId, setMemberId] = useState(0);
-  const { data: members } = useQuery({
-    queryKey: ["members"],
-    queryFn: membersApi.getAll,
-  });
+  const [selected, setSelected] = useState<MemberListItem | null>(null);
 
-  if (isLoading) return <div className="text-gray-500">Loading...</div>;
+  if (isLoading) return <div className="text-muted">Loading...</div>;
 
   const handleCheckOut = async (id: number) => {
     try {
@@ -33,14 +32,11 @@ export function AttendancePage() {
   };
 
   const handleCheckIn = async () => {
+    if (!selected) return;
     setError("");
-    if (memberId === 0) {
-      setError("Please select a member to check in.");
-      return;
-    }
     try {
-      await attendanceApi.checkIn(memberId);
-      setMemberId(0); // Reset the selected member after check-in
+      await attendanceApi.checkIn(selected.id);
+      setSelected(null); // back to the search box for the next person
       refetch();
     } catch (err) {
       if (isAxiosError(err) && err.response?.status === 409) {
@@ -59,25 +55,34 @@ export function AttendancePage() {
 
       <Card className="p-5 mb-6">
         <h2 className="font-medium mb-4 text-foreground">Check in a member</h2>
-        <div className="flex flex-col sm:flex-row gap-2">
-          <Select
-            value={memberId}
-            onChange={(e) => setMemberId(Number(e.target.value))}
-          >
-            <option value={0}>Select a member</option>
-            {members?.map((member) => (
-              <option key={member.id} value={member.id}>
-                {member.firstName} {member.lastName}
-              </option>
-            ))}
-          </Select>
-          <Button
-            className="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-lg text-sm font-medium whitespace-nowrap transition-colors "
-            onClick={handleCheckIn}
-          >
-            Check In
-          </Button>
-        </div>
+
+        {selected ? (
+          <div className="flex flex-col sm:flex-row sm:items-center gap-3">
+            <div className="flex-1 flex items-center gap-2">
+              <span className="font-medium text-foreground">
+                {selected.firstName} {selected.lastName}
+              </span>
+              <Badge tone={stateTone[selected.membershipState]}>
+                {stateLabel[selected.membershipState]}
+              </Badge>
+            </div>
+            <div className="flex gap-2">
+              <Button
+                variant="secondary"
+                onClick={() => {
+                  setSelected(null);
+                  setError("");
+                }}
+              >
+                Change
+              </Button>
+              <Button onClick={handleCheckIn}>Check in</Button>
+            </div>
+          </div>
+        ) : (
+          <MemberSearch onSelect={setSelected} />
+        )}
+
         {error && (
           <p role="alert" className="text-sm text-danger mt-3">
             {error}
@@ -100,19 +105,24 @@ export function AttendancePage() {
             </tr>
           </thead>
           <tbody className="divide-y divide-border">
+            {attendanceLogs?.length === 0 && (
+              <tr>
+                <td colSpan={3} className="px-4 py-6 text-center text-muted">
+                  No check-ins yet.
+                </td>
+              </tr>
+            )}
             {attendanceLogs?.map((log) => (
               <tr key={log.id} className="hover:bg-surface-2">
                 <td className="px-4 py-3 font-medium text-foreground">
                   {log.memberName}
                 </td>
                 <td className="px-4 py-3 text-muted">
-                  {log.checkInTime
-                    ? parseUtc(log.checkInTime).toLocaleString()
-                    : "Not checked in"}
+                  {parseUtc(log.checkInTime).toLocaleString()}
                 </td>
                 <td className="px-4 py-3 text-muted">
                   {log.checkOutTime ? (
-                    parseUtc(log.checkInTime).toLocaleString()
+                    parseUtc(log.checkOutTime).toLocaleString()
                   ) : (
                     <Button
                       variant="link"
