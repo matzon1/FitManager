@@ -2,7 +2,7 @@
 {
     public static class MembershipStateCalculator
     {
-        public const int ExpiringSoonDays = 30;
+        public const int ExpiringSoonDays = 7;
 
         public static string Get(DateTime? endDate, DateTime now)
         {
