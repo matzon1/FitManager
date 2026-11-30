@@ -92,7 +92,9 @@ public class MembersController(AppDbContext db) : ControllerBase
         if (member is null) return NotFound();
         member.FirstName = req.FirstName;
         member.LastName = req.LastName;
+        member.Email = req.Email;
         member.Phone = req.Phone;
+        member.DateOfBirth = req.DateOfBirth;
         member.Status = req.Status;
         await db.SaveChangesAsync();
         return NoContent();

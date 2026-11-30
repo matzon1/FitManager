@@ -9,7 +9,7 @@ public record LoginResponse(string Token, string Username, string Role);
 // Members
 public record MemberDto(int Id, string FirstName, string LastName, string Email, string Phone, DateTime DateOfBirth, DateTime JoinDate, string Status);
 public record CreateMemberRequest(string FirstName, string LastName, string Email, string Phone, DateTime DateOfBirth);
-public record UpdateMemberRequest(string FirstName, string LastName, string Phone, MemberStatus Status);
+public record UpdateMemberRequest(string FirstName, string LastName, string Email, string Phone, DateTime DateOfBirth, MemberStatus Status);
 
 public record PagedResult<T>(IEnumerable<T> Items, int TotalCount, int Page, int PageSize);
 
