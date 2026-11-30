@@ -1,8 +1,10 @@
 using FitManager.API.Data;
 using FitManager.API.DTOs;
 using FitManager.API.Models;
+using FitManager.API.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
 
@@ -13,26 +15,51 @@ namespace FitManager.API.Controllers;
 [Authorize]
 public class MembersController(AppDbContext db) : ControllerBase
 {
+    private const int PageSize = 20;
     [HttpGet]
-    public async Task<ActionResult<PagedResult<MemberDto>>> GetAll(string? search, int page = 1, int pageSize = 20)
+    public async Task<ActionResult<PagedResult<MemberListItemDto>>> GetAll(string? search, int page = 1)
     {
         page = Math.Max(page, 1);
-        pageSize = Math.Clamp(pageSize, 1, 100);
         var query =  db.Members.AsQueryable();
-        
+
 
         if (!string.IsNullOrWhiteSpace(search))
+        {
+            foreach (var word in search.Split(' ', StringSplitOptions.RemoveEmptyEntries))
+            {
+                var pattern = $"%{word}%";
+                query = word.Contains('@')
+                    ? query.Where(m => EF.Functions.Like(m.Email, pattern))
+                    : query.Where(m => EF.Functions.Like(m.FirstName, pattern)
+                                    || EF.Functions.Like(m.LastName, pattern));
+            }
+        }
         query = query.Where(m => m.FirstName.Contains(search) || m.LastName.Contains(search) || m.Email.Contains(search));
         var total = await query.CountAsync();
+        var pageMembers = await query
+                .OrderBy(m => m.LastName).ThenBy(m => m.FirstName)
+                .Skip((page - 1) * PageSize)
+                .Take(PageSize)
+                .ToListAsync();
 
-        var items = await query
-            .OrderBy(m => m.LastName).ThenBy(m => m.FirstName)
-            .Skip((page - 1) * pageSize)
-            .Take(pageSize)
-            .Select(m => new MemberDto(m.Id, m.FirstName, m.LastName, m.Email, m.Phone, m.DateOfBirth, m.JoinDate, m.Status.ToString()))
+        var ids = pageMembers.Select(m => m.Id).ToList();
+        var ends = await db.MemberMemberships
+            .Where(mm => ids.Contains(mm.MemberId))
+            .Select(mm => new { mm.MemberId, mm.EndDate })
             .ToListAsync();
+        var latestEnd = ends
+            .GroupBy(x => x.MemberId)
+            .ToDictionary(g => g.Key, g => g.Max(x => x.EndDate));
 
-        return new PagedResult<MemberDto>(items, total, page, pageSize);
+        var now = DateTime.UtcNow;
+        var items = pageMembers.Select(m =>
+        {
+            DateTime? end = latestEnd.TryGetValue(m.Id, out var e) ? e : null;
+            return new MemberListItemDto(m.Id, m.FirstName, m.LastName, m.Email, m.Phone,
+                m.JoinDate, m.Status.ToString(), MembershipStateCalculator.Get(end, now), end);
+        }).ToList();
+
+        return new PagedResult<MemberListItemDto>(items, total, page, PageSize);
     }
 
     [HttpGet("{id}")]
@@ -95,9 +122,7 @@ public class MembersController(AppDbContext db) : ControllerBase
             .FirstOrDefaultAsync();
         if (latest is null) return new MemberMembershipStatusDto("New", null, null, null);
         var now = DateTime.UtcNow;
-        var state = latest.EndDate < now ? "Expired"
-            : latest.EndDate <= now.AddDays(30) ? "Expiring Soon"
-            : "Active";
+        var state = MembershipStateCalculator.Get(latest.EndDate, DateTime.UtcNow);
         return new MemberMembershipStatusDto(state, latest.EndDate, latest.MembershipPlanId, latest.MembershipPlan.Name);
        
 
