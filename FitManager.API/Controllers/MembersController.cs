@@ -1,8 +1,10 @@
 using FitManager.API.Data;
 using FitManager.API.DTOs;
 using FitManager.API.Models;
+using FitManager.API.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
 
@@ -13,12 +15,50 @@ namespace FitManager.API.Controllers;
 [Authorize]
 public class MembersController(AppDbContext db) : ControllerBase
 {
+    private const int PageSize = 20;
     [HttpGet]
-    public async Task<IEnumerable<MemberDto>> GetAll()
+    public async Task<ActionResult<PagedResult<MemberListItemDto>>> GetAll(string? search, int page = 1)
     {
-        return await db.Members
-            .Select(m => new MemberDto(m.Id, m.FirstName, m.LastName, m.Email, m.Phone, m.DateOfBirth, m.JoinDate, m.Status.ToString()))
+        page = Math.Max(page, 1);
+        var query =  db.Members.AsQueryable();
+
+
+        if (!string.IsNullOrWhiteSpace(search))
+        {
+            foreach (var word in search.Split(' ', StringSplitOptions.RemoveEmptyEntries))
+            {
+                var pattern = $"%{word}%";
+                query = word.Contains('@')
+                    ? query.Where(m => EF.Functions.Like(m.Email, pattern))
+                    : query.Where(m => EF.Functions.Like(m.FirstName, pattern)
+                                    || EF.Functions.Like(m.LastName, pattern));
+            }
+        }
+        var total = await query.CountAsync();
+        var pageMembers = await query
+                .OrderBy(m => m.LastName).ThenBy(m => m.FirstName)
+                .Skip((page - 1) * PageSize)
+                .Take(PageSize)
+                .ToListAsync();
+
+        var ids = pageMembers.Select(m => m.Id).ToList();
+        var ends = await db.MemberMemberships
+            .Where(mm => ids.Contains(mm.MemberId))
+            .Select(mm => new { mm.MemberId, mm.EndDate })
             .ToListAsync();
+        var latestEnd = ends
+            .GroupBy(x => x.MemberId)
+            .ToDictionary(g => g.Key, g => g.Max(x => x.EndDate));
+
+        var now = DateTime.UtcNow;
+        var items = pageMembers.Select(m =>
+        {
+            DateTime? end = latestEnd.TryGetValue(m.Id, out var e) ? e : null;
+            return new MemberListItemDto(m.Id, m.FirstName, m.LastName, m.Email, m.Phone,
+                m.JoinDate, m.Status.ToString(), MembershipStateCalculator.Get(end, now), end);
+        }).ToList();
+
+        return new PagedResult<MemberListItemDto>(items, total, page, PageSize);
     }
 
     [HttpGet("{id}")]
@@ -57,13 +97,19 @@ public class MembersController(AppDbContext db) : ControllerBase
         await db.SaveChangesAsync();
         return NoContent();
     }
-
     [HttpDelete("{id}")]
     [Authorize(Roles = "Admin")]
     public async Task<IActionResult> Delete(int id)
     {
         var member = await db.Members.FindAsync(id);
         if (member is null) return NotFound();
+
+        var hasHistory = await db.Payments.AnyAsync(p => p.MemberId == id)
+                      || await db.MemberMemberships.AnyAsync(mm => mm.MemberId == id)
+                      || await db.AttendanceLogs.AnyAsync(a => a.MemberId == id);
+        if (hasHistory)
+            return Conflict("This member has payments, memberships or check-ins. Set the status to Cancelled instead of deleting.");
+
         db.Members.Remove(member);
         await db.SaveChangesAsync();
         return NoContent();
@@ -81,9 +127,7 @@ public class MembersController(AppDbContext db) : ControllerBase
             .FirstOrDefaultAsync();
         if (latest is null) return new MemberMembershipStatusDto("New", null, null, null);
         var now = DateTime.UtcNow;
-        var state = latest.EndDate < now ? "Expired"
-            : latest.EndDate <= now.AddDays(30) ? "Expiring Soon"
-            : "Active";
+        var state = MembershipStateCalculator.Get(latest.EndDate, DateTime.UtcNow);
         return new MemberMembershipStatusDto(state, latest.EndDate, latest.MembershipPlanId, latest.MembershipPlan.Name);
        
 

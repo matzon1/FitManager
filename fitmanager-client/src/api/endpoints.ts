@@ -1,5 +1,5 @@
 import api from './client';
-import type { Member, MembershipPlan, Payment, AttendanceLog, DashboardStats, LoginResponse, MemberMembership, MemberMembershipStatus } from '../types';
+import type { Member, MembershipPlan, Payment, AttendanceLog, DashboardStats, LoginResponse, MemberMembership, MemberMembershipStatus, MemberListItem, PagedResult } from '../types';
 
 export const authApi = {
   login: (username: string, password: string) =>
@@ -8,7 +8,13 @@ export const authApi = {
 
 
 export const membersApi = {
-  getAll: () => api.get<Member[]>('/members').then(r => r.data),
+   getPage: (search: string, page: number) =>
+    api
+      .get<PagedResult<MemberListItem>>('/members', {
+        params: { search: search || undefined, page },
+      })
+      .then(r => r.data),
+  getAll: () => membersApi.getPage('', 1).then(r => r.items),
   getById: (id: number) => api.get<Member>(`/members/${id}`).then(r => r.data),
   create: (data: Omit<Member, 'id' | 'joinDate' | 'status'>) =>
     api.post<Member>('/members', data).then(r => r.data),

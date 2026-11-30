@@ -72,3 +72,22 @@ export interface LoginResponse {
   username: string;
   role: UserRole;
 }
+
+export interface MemberListItem {
+  id: number;
+  firstName: string;
+  lastName: string;
+  email: string;
+  phone: string;
+  joinDate: string;
+  status: MemberStatus;
+  membershipState: 'New' | 'Active' | 'ExpiringSoon' | 'Expired';
+  membershipEndDate: string | null;
+}
+
+export interface PagedResult<T> {
+  items: T[];
+  totalCount: number;
+  page: number;
+  pageSize: number;
+}
