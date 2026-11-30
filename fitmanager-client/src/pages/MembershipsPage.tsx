@@ -14,6 +14,16 @@ const statusTone: Record<string, Tone> = {
   Cancelled: "danger",
 };
 
+function remaining(endDate: string): string {
+  const days = Math.ceil(
+    (new Date(endDate).getTime() - Date.now()) / 86_400_000,
+  );
+  if (days < 0) return "Ended";
+  if (days === 0) return "Ends today";
+  if (days > 60) return `${Math.round(days / 30)} months`;
+  return `${days} days`;
+}
+
 export function MembershipsPage() {
   const {
     data: memberships,
@@ -116,7 +126,14 @@ export function MembershipsPage() {
         <table className="w-full text-sm">
           <thead className="bg-surface-2 border-b border-border">
             <tr>
-              {["Member", "Plan", "Start Date", "End", "Status"].map((h) => (
+              {[
+                "Member",
+                "Plan",
+                "Start Date",
+                "End",
+                "Remaining",
+                "Status",
+              ].map((h) => (
                 <th
                   key={h}
                   className="text-left px-4 py-3 font-medium text-muted"
@@ -138,6 +155,9 @@ export function MembershipsPage() {
                 </td>
                 <td className="px-4 py-3 text-muted">
                   {new Date(membership.endDate).toLocaleDateString()}
+                </td>
+                <td className="px-4 py-3 text-muted">
+                  {remaining(membership.endDate)}
                 </td>
                 <td className="px-4 py-3">
                   <Badge tone={statusTone[membership.status] ?? "neutral"}>
