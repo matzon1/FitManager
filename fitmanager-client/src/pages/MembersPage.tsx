@@ -4,7 +4,7 @@ import {
   useQuery,
   useQueryClient,
 } from "@tanstack/react-query";
-import { Plus, Search } from "lucide-react";
+import { Pencil, Plus, Search } from "lucide-react";
 import Button from "../components/ui/Button";
 import Badge, { type Tone } from "../components/ui/Badge";
 import Card from "../components/ui/Card";
@@ -24,7 +24,15 @@ const statusToneColor: Record<string, Tone> = {
   Cancelled: "danger",
 };
 
-const headers = ["Name", "Email", "Phone", "Membership", "Status"];
+// The server sends the status as text, but it wants a number when we save
+const statusValues: Record<string, number> = {
+  Active: 0,
+  Frozen: 1,
+  Expired: 2,
+  Cancelled: 3,
+};
+
+const baseHeaders = ["Name", "Email", "Phone", "Membership", "Status"];
 
 const memberFields = [
   { key: "firstName", label: "First name", type: "text" },
@@ -40,6 +48,8 @@ const emptyForm = {
   phone: "",
   dateOfBirth: "",
 };
+
+const emptyEdit = { ...emptyForm, status: 0 };
 
 export function MembersPage() {
   const queryClient = useQueryClient();
@@ -61,6 +71,8 @@ export function MembersPage() {
     ? Math.max(1, Math.ceil(data.totalCount / data.pageSize))
     : 1;
 
+  const headers = role === "Admin" ? [...baseHeaders, "Actions"] : baseHeaders;
+
   const { data: plans } = useQuery({
     queryKey: ["plans"],
     queryFn: plansApi.getAll,
@@ -79,6 +91,12 @@ export function MembersPage() {
   // set when the member exists but the payment failed
   const [createdId, setCreatedId] = useState<number | null>(null);
 
+  // the "edit member" form
+  const [editingId, setEditingId] = useState<number | null>(null);
+  const [editForm, setEditForm] = useState(emptyEdit);
+  const [editError, setEditError] = useState("");
+  const [editSaving, setEditSaving] = useState(false);
+
   const closeForm = () => {
     setShowForm(false);
     setStep(1);
@@ -88,6 +106,12 @@ export function MembersPage() {
     setNotes("");
     setError("");
     setCreatedId(null);
+  };
+
+  const closeEdit = () => {
+    setEditingId(null);
+    setEditForm(emptyEdit);
+    setEditError("");
   };
 
   const refreshAll = () => {
@@ -140,6 +164,42 @@ export function MembersPage() {
     }
   };
 
+  const openEdit = async (id: number) => {
+    closeForm();
+    setEditError("");
+    try {
+      // the list has no date of birth, so we load the full member
+      const m = await membersApi.getById(id);
+      setEditForm({
+        firstName: m.firstName,
+        lastName: m.lastName,
+        email: m.email,
+        phone: m.phone,
+        dateOfBirth: m.dateOfBirth.slice(0, 10),
+        status: statusValues[m.status] ?? 0,
+      });
+      setEditingId(id);
+    } catch {
+      setEditError("Could not load the member. Please try again.");
+    }
+  };
+
+  const handleUpdate = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (editingId === null) return;
+    setEditError("");
+    setEditSaving(true);
+    try {
+      await membersApi.update(editingId, editForm);
+      refreshAll();
+      closeEdit();
+    } catch {
+      setEditError("Failed to save the changes. Check the data and try again.");
+    } finally {
+      setEditSaving(false);
+    }
+  };
+
   if (isLoading) return <div className="text-muted">Loading...</div>;
   if (isError)
     return (
@@ -153,7 +213,12 @@ export function MembersPage() {
       <div className="flex items-center justify-between mb-6">
         <h1 className="text-xl font-semibold text-foreground">Members</h1>
         {role === "Admin" && (
-          <Button onClick={() => setShowForm(true)}>
+          <Button
+            onClick={() => {
+              closeEdit();
+              setShowForm(true);
+            }}
+          >
             <Plus size={16} /> Add member
           </Button>
         )}
@@ -260,6 +325,69 @@ export function MembersPage() {
         </Card>
       )}
 
+      {editingId !== null && (
+        <Card className="p-5 mb-6">
+          <h2 className="font-medium mb-4 text-foreground">Edit member</h2>
+          <form
+            onSubmit={handleUpdate}
+            className="grid grid-cols-1 sm:grid-cols-2 gap-3"
+          >
+            {memberFields.map(({ key, label, type }) => (
+              <Input
+                key={key}
+                type={type}
+                placeholder={label}
+                aria-label={label}
+                required
+                value={editForm[key]}
+                onChange={(e) =>
+                  setEditForm({ ...editForm, [key]: e.target.value })
+                }
+              />
+            ))}
+            <Input
+              type="date"
+              aria-label="Date of birth"
+              required
+              value={editForm.dateOfBirth}
+              onChange={(e) =>
+                setEditForm({ ...editForm, dateOfBirth: e.target.value })
+              }
+            />
+            <Select
+              aria-label="Member status"
+              value={editForm.status}
+              onChange={(e) =>
+                setEditForm({ ...editForm, status: Number(e.target.value) })
+              }
+            >
+              <option value={0}>Active</option>
+              <option value={1}>Frozen</option>
+              <option value={2}>Expired</option>
+              <option value={3}>Cancelled</option>
+            </Select>
+
+            {editError && (
+              <p
+                role="alert"
+                className="text-sm text-danger sm:col-span-2"
+              >
+                {editError}
+              </p>
+            )}
+
+            <div className="sm:col-span-2 flex gap-2 justify-end">
+              <Button type="button" variant="secondary" onClick={closeEdit}>
+                Cancel
+              </Button>
+              <Button type="submit" disabled={editSaving}>
+                {editSaving ? "Saving..." : "Save changes"}
+              </Button>
+            </div>
+          </form>
+        </Card>
+      )}
+
       <div className="relative mb-4 max-w-sm">
         <Search
           size={16}
@@ -278,6 +406,12 @@ export function MembersPage() {
         />
       </div>
 
+      {editingId === null && editError && (
+        <p role="alert" className="text-sm text-danger mb-3">
+          {editError}
+        </p>
+      )}
+
       <Card className="overflow-x-auto">
         <table className="w-full text-sm">
           <thead className="bg-surface-2 border-b border-border">
@@ -295,7 +429,10 @@ export function MembersPage() {
           <tbody className="divide-y divide-border">
             {members.length === 0 && (
               <tr>
-                <td colSpan={5} className="px-4 py-6 text-center text-muted">
+                <td
+                  colSpan={role === "Admin" ? 6 : 5}
+                  className="px-4 py-6 text-center text-muted"
+                >
                   No members found.
                 </td>
               </tr>
@@ -324,6 +461,18 @@ export function MembersPage() {
                     {m.status}
                   </Badge>
                 </td>
+                {role === "Admin" && (
+                  <td className="px-4 py-3 text-right">
+                    <button
+                      type="button"
+                      aria-label={`Edit ${m.firstName} ${m.lastName}`}
+                      onClick={() => openEdit(m.id)}
+                      className="p-1 rounded text-muted hover:text-foreground"
+                    >
+                      <Pencil size={16} />
+                    </button>
+                  </td>
+                )}
               </tr>
             ))}
           </tbody>

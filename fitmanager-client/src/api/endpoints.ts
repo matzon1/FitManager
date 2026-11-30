@@ -18,8 +18,17 @@ export const membersApi = {
   getById: (id: number) => api.get<Member>(`/members/${id}`).then(r => r.data),
   create: (data: Omit<Member, 'id' | 'joinDate' | 'status'>) =>
     api.post<Member>('/members', data).then(r => r.data),
-  update: (id: number, data: Partial<Member>) =>
-    api.put(`/members/${id}`, data),
+    update: (
+    id: number,
+    data: {
+      firstName: string;
+      lastName: string;
+      email: string;
+      phone: string;
+      dateOfBirth: string;
+      status: number;
+    },
+  ) => api.put(`/members/${id}`, data),
   delete: (id: number) => api.delete(`/members/${id}`),
   getMembershipStatus: (id: number) => 
     api.get<MemberMembershipStatus>(`/members/${id}/membership-status`).then(r => r.data),
