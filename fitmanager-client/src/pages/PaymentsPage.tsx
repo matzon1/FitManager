@@ -11,6 +11,7 @@ import Badge, { type Tone } from "../components/ui/Badge";
 import Card from "../components/ui/Card";
 import { Input, Select } from "../components/ui/Field";
 import { stateTone } from "../utils/memberships";
+import PlanPicker from "./PlanPicker";
 
 const statusTone: Record<string, Tone> = {
   Paid: "success",
@@ -165,34 +166,12 @@ export function PaymentsPage() {
             )}
 
             {form.memberId !== 0 && (
-              <div className="sm:col-span-2 grid grid-cols-1 sm:grid-cols-3 gap-3">
-                {activePlans?.map((p) => {
-                  const selected = p.id === planId;
-                  return (
-                    <button
-                      key={p.id}
-                      type="button"
-                      aria-pressed={selected}
-                      onClick={() => setForm({ ...form, planId: p.id })}
-                      className={`text-left rounded-lg border p-3 transition-colors ${
-                        selected
-                          ? "border-primary bg-primary/10"
-                          : "border-border hover:bg-surface-2"
-                      }`}
-                    >
-                      <div className="font-medium text-foreground">
-                        {p.name}
-                      </div>
-                      <div className="text-lg font-semibold text-foreground">
-                        ${p.price.toFixed(2)}
-                      </div>
-                      <div className="text-xs text-muted">
-                        {p.durationMonths}{" "}
-                        {p.durationMonths === 1 ? "month" : "months"}
-                      </div>
-                    </button>
-                  );
-                })}
+              <div className="sm:col-span-2">
+                <PlanPicker
+                  plans={activePlans ?? []}
+                  value={planId}
+                  onChange={(id) => setForm({ ...form, planId: id })}
+                />
               </div>
             )}
 

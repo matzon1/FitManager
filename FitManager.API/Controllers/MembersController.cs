@@ -34,7 +34,6 @@ public class MembersController(AppDbContext db) : ControllerBase
                                     || EF.Functions.Like(m.LastName, pattern));
             }
         }
-        query = query.Where(m => m.FirstName.Contains(search) || m.LastName.Contains(search) || m.Email.Contains(search));
         var total = await query.CountAsync();
         var pageMembers = await query
                 .OrderBy(m => m.LastName).ThenBy(m => m.FirstName)
@@ -98,13 +97,19 @@ public class MembersController(AppDbContext db) : ControllerBase
         await db.SaveChangesAsync();
         return NoContent();
     }
-
     [HttpDelete("{id}")]
     [Authorize(Roles = "Admin")]
     public async Task<IActionResult> Delete(int id)
     {
         var member = await db.Members.FindAsync(id);
         if (member is null) return NotFound();
+
+        var hasHistory = await db.Payments.AnyAsync(p => p.MemberId == id)
+                      || await db.MemberMemberships.AnyAsync(mm => mm.MemberId == id)
+                      || await db.AttendanceLogs.AnyAsync(a => a.MemberId == id);
+        if (hasHistory)
+            return Conflict("This member has payments, memberships or check-ins. Set the status to Cancelled instead of deleting.");
+
         db.Members.Remove(member);
         await db.SaveChangesAsync();
         return NoContent();
