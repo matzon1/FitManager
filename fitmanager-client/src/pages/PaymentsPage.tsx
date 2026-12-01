@@ -1,5 +1,10 @@
 import { useState } from "react";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  keepPreviousData,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
+import { useLocation } from "react-router-dom";
 import { isAxiosError } from "axios";
 import { paymentsApi, membersApi, plansApi } from "../api/endpoints";
 import type { Payment, MemberMembershipStatus, MemberListItem } from "../types";
@@ -7,19 +12,13 @@ import { Plus } from "lucide-react";
 import { useAuthStore } from "../store/authStore";
 import { parseUtc } from "../utils/dates";
 import Button from "../components/ui/Button";
-import Badge, { type Tone } from "../components/ui/Badge";
+import Badge from "../components/ui/Badge";
 import Card from "../components/ui/Card";
 import { Input, Select } from "../components/ui/Field";
 import MemberSearch from "../components/MemberSearch";
-import { stateTone } from "../utils/memberships";
+import Pagination from "../components/Pagination";
+import { paymentStatusTone, stateTone } from "../utils/memberships";
 import PlanPicker from "./PlanPicker";
-
-const statusTone: Record<string, Tone> = {
-  Paid: "success",
-  Pending: "warning",
-  Overdue: "danger",
-  Refunded: "neutral",
-};
 
 function stateText(s: MemberMembershipStatus): string {
   if (s.state === "New" || !s.endDate) return "New member - first payment";
@@ -35,14 +34,23 @@ const emptyForm = { planId: 0, status: 0, notes: "" };
 
 export function PaymentsPage() {
   const queryClient = useQueryClient();
-  const {
-    data: payments,
-    isLoading,
-    refetch,
-  } = useQuery({ queryKey: ["payments"], queryFn: paymentsApi.getAll });
-  const [showForm, setShowForm] = useState(false);
+
+  // "Renew" in the member panel sends the member here
+  const location = useLocation();
+  const incoming =
+    (location.state as { member?: MemberListItem } | null)?.member ?? null;
+
+  const [page, setPage] = useState(1);
+  const { data, isLoading } = useQuery({
+    queryKey: ["payments", page],
+    queryFn: () => paymentsApi.getPage(page),
+    placeholderData: keepPreviousData,
+  });
+  const payments = data?.items ?? [];
+
+  const [showForm, setShowForm] = useState(incoming !== null);
   const [form, setForm] = useState(emptyForm);
-  const [member, setMember] = useState<MemberListItem | null>(null);
+  const [member, setMember] = useState<MemberListItem | null>(incoming);
   const [error, setError] = useState("");
   const role = useAuthStore((s) => s.role);
 
@@ -94,7 +102,8 @@ export function PaymentsPage() {
         notes: form.notes,
       });
       closeForm();
-      refetch();
+      setPage(1); // the new payment is the newest, so it is on page 1
+      queryClient.invalidateQueries({ queryKey: ["payments"] });
       // A paid payment creates a membership, so these lists are old now
       queryClient.invalidateQueries({ queryKey: ["members"] });
       queryClient.invalidateQueries({ queryKey: ["membership-status"] });
@@ -221,7 +230,14 @@ export function PaymentsPage() {
             </tr>
           </thead>
           <tbody className="divide-y divide-border">
-            {payments?.map((p: Payment) => (
+            {payments.length === 0 && (
+              <tr>
+                <td colSpan={5} className="px-4 py-6 text-center text-muted">
+                  No payments yet.
+                </td>
+              </tr>
+            )}
+            {payments.map((p: Payment) => (
               <tr key={p.id} className="hover:bg-surface-2">
                 <td className="px-4 py-3 font-medium text-foreground">
                   {p.memberName}
@@ -230,7 +246,7 @@ export function PaymentsPage() {
                   {p.amount.toFixed(2)}
                 </td>
                 <td className="px-4 py-3">
-                  <Badge tone={statusTone[p.status] ?? "neutral"}>
+                  <Badge tone={paymentStatusTone[p.status] ?? "neutral"}>
                     {p.status}
                   </Badge>
                 </td>
@@ -243,6 +259,16 @@ export function PaymentsPage() {
           </tbody>
         </table>
       </Card>
+
+      {data && (
+        <Pagination
+          page={page}
+          pageSize={data.pageSize}
+          totalCount={data.totalCount}
+          noun="payment"
+          onPageChange={setPage}
+        />
+      )}
     </div>
   );
 }

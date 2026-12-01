@@ -97,13 +97,24 @@ public class MemberMembershipsController(AppDbContext db) : ControllerBase
 [Authorize]
 public class PaymentsController(AppDbContext db, IValidator<CreatePaymentRequest> validator) : ControllerBase
 {
+    private const int PageSize = 20;
 
     [HttpGet]
-    public async Task<IEnumerable<PaymentDto>> GetAll() =>
-        await db.Payments
-            .Include(p => p.Member)
+    public async Task<ActionResult<PagedResult<PaymentDto>>> GetAll(int page = 1)
+    {
+        page = Math.Max(page, 1);
+
+        var total = await db.Payments.CountAsync();
+        var items = await db.Payments
+            .OrderByDescending(p => p.PaymentDate)
+            .ThenByDescending(p => p.Id)
+            .Skip((page - 1) * PageSize)
+            .Take(PageSize)
             .Select(p => new PaymentDto(p.Id, p.MemberId, p.Member.FirstName + " " + p.Member.LastName, p.Amount, p.PaymentDate, p.Status.ToString(), p.Notes))
             .ToListAsync();
+
+        return new PagedResult<PaymentDto>(items, total, page, PageSize);
+    }
 
     [HttpPost]
     [Authorize(Roles = "Admin")]

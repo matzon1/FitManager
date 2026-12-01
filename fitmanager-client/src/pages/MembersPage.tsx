@@ -18,6 +18,7 @@ import { parseUtc } from "../utils/dates";
 import { memberStatusTone, stateLabel, stateTone } from "../utils/memberships";
 import { useNavigate } from "react-router-dom";
 import MemberPanel from "../components/MemberPanel";
+import Pagination from "../components/Pagination";
 
 // The server sends the status as text, but it wants a number when we save
 const statusValues: Record<string, number> = {
@@ -507,30 +508,13 @@ export function MembersPage() {
       </Card>
 
       {data && (
-        <div className="flex items-center justify-between mt-4 text-sm text-muted">
-          <span>
-            {data.totalCount} {data.totalCount === 1 ? "member" : "members"}
-          </span>
-          <div className="flex items-center gap-2">
-            <Button
-              variant="secondary"
-              disabled={page <= 1}
-              onClick={() => setPage(page - 1)}
-            >
-              Previous
-            </Button>
-            <span>
-              Page {page} of {totalPages}
-            </span>
-            <Button
-              variant="secondary"
-              disabled={page >= totalPages}
-              onClick={() => setPage(page + 1)}
-            >
-              Next
-            </Button>
-          </div>
-        </div>
+        <Pagination
+          page={page}
+          pageSize={data.pageSize}
+          totalCount={data.totalCount}
+          noun="member"
+          onPageChange={setPage}
+        />
       )}
     </div>
   );
