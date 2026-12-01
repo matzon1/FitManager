@@ -7,13 +7,14 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
+using FluentValidation;
 
 namespace FitManager.API.Controllers;
 
 [ApiController]
 [Route("api/[controller]")]
 [Authorize]
-public class MembersController(AppDbContext db) : ControllerBase
+public class MembersController(AppDbContext db, IValidator<CreateMemberRequest> createValidator, IValidator<UpdateMemberRequest> updateValidator) : ControllerBase
 {
     private const int PageSize = 20;
     [HttpGet]
@@ -73,10 +74,16 @@ public class MembersController(AppDbContext db) : ControllerBase
     [Authorize(Roles = "Admin")]
     public async Task<ActionResult<MemberDto>> Create(CreateMemberRequest req)
     {
+        var validation = await createValidator.ValidateAsync(req);
+        if (!validation.IsValid) return ValidationProblem(new ValidationProblemDetails(validation.ToDictionary()));
+
         var member = new Member
         {
-            FirstName = req.FirstName, LastName = req.LastName,
-            Email = req.Email, Phone = req.Phone, DateOfBirth = req.DateOfBirth
+            FirstName = req.FirstName.Trim(),
+            LastName = req.LastName.Trim(),
+            Email = req.Email.Trim(),
+            Phone = req.Phone.Trim(),
+            DateOfBirth = req.DateOfBirth
         };
         db.Members.Add(member);
         await db.SaveChangesAsync();
@@ -88,6 +95,8 @@ public class MembersController(AppDbContext db) : ControllerBase
     [Authorize(Roles = "Admin")]
     public async Task<IActionResult> Update(int id, UpdateMemberRequest req)
     {
+        var validation = await updateValidator.ValidateAsync(req);
+        if(!validation.IsValid) return ValidationProblem(new ValidationProblemDetails(validation.ToDictionary()));
         var member = await db.Members.FindAsync(id);
         if (member is null) return NotFound();
         member.FirstName = req.FirstName;
