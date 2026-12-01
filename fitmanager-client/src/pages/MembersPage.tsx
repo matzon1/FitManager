@@ -6,7 +6,7 @@ import {
 } from "@tanstack/react-query";
 import { Pencil, Plus, Search } from "lucide-react";
 import Button from "../components/ui/Button";
-import Badge, { type Tone } from "../components/ui/Badge";
+import Badge from "../components/ui/Badge";
 import Card from "../components/ui/Card";
 import { Input, Select } from "../components/ui/Field";
 import PlanPicker from "./PlanPicker";
@@ -15,14 +15,9 @@ import type { MemberListItem } from "../types";
 import { useAuthStore as useAuth } from "../store/authStore";
 import { useDebounce } from "../hooks/useDebounce";
 import { parseUtc } from "../utils/dates";
-import { stateLabel, stateTone } from "../utils/memberships";
-
-const statusToneColor: Record<string, Tone> = {
-  Active: "success",
-  Frozen: "info",
-  Expired: "neutral",
-  Cancelled: "danger",
-};
+import { memberStatusTone, stateLabel, stateTone } from "../utils/memberships";
+import { useNavigate } from "react-router-dom";
+import MemberPanel from "../components/MemberPanel";
 
 // The server sends the status as text, but it wants a number when we save
 const statusValues: Record<string, number> = {
@@ -96,6 +91,9 @@ export function MembersPage() {
   const [editForm, setEditForm] = useState(emptyEdit);
   const [editError, setEditError] = useState("");
   const [editSaving, setEditSaving] = useState(false);
+  // the member panel (history + actions)
+  const navigate = useNavigate();
+  const [panel, setPanel] = useState<MemberListItem | null>(null);
 
   const closeForm = () => {
     setShowForm(false);
@@ -112,6 +110,14 @@ export function MembersPage() {
     setEditingId(null);
     setEditForm(emptyEdit);
     setEditError("");
+  };
+
+  const closePanel = () => setPanel(null);
+
+  const openPanel = (m: MemberListItem) => {
+    closeForm();
+    closeEdit();
+    setPanel(m);
   };
 
   const refreshAll = () => {
@@ -177,6 +183,7 @@ export function MembersPage() {
         dateOfBirth: m.dateOfBirth.slice(0, 10),
         status: statusValues[m.status] ?? 0,
       });
+      closePanel();
       setEditingId(id);
     } catch {
       setEditError("Could not load the member. Please try again.");
@@ -222,6 +229,16 @@ export function MembersPage() {
           </Button>
         )}
       </div>
+
+      {panel && (
+        <MemberPanel
+          member={panel}
+          isAdmin={role === "Admin"}
+          onClose={closePanel}
+          onEdit={() => openEdit(panel.id)}
+          onRenew={() => navigate("/payments", { state: { member: panel } })}
+        />
+      )}
 
       {showForm && (
         <Card className="p-5 mb-6">
@@ -373,7 +390,15 @@ export function MembersPage() {
             )}
 
             <div className="sm:col-span-2 flex gap-2 justify-end">
-              <Button type="button" variant="secondary" onClick={closeEdit}>
+              <Button
+                type="button"
+                variant="secondary"
+                onClick={() => {
+                  closeEdit();
+                  closePanel();
+                  setShowForm(true);
+                }}
+              >
                 Cancel
               </Button>
               <Button type="submit" disabled={editSaving}>
@@ -435,8 +460,14 @@ export function MembersPage() {
             )}
             {members.map((m: MemberListItem) => (
               <tr key={m.id} className="hover:bg-surface-2">
-                <td className="px-4 py-3 font-medium text-foreground">
-                  {m.firstName} {m.lastName}
+                <td className="px-4 py-3 font-medium">
+                  <button
+                    type="button"
+                    onClick={() => openPanel(m)}
+                    className="text-foreground hover:underline text-left"
+                  >
+                    {m.firstName} {m.lastName}
+                  </button>
                 </td>
                 <td className="px-4 py-3 text-muted">{m.email}</td>
                 <td className="px-4 py-3 text-muted">{m.phone}</td>
@@ -453,7 +484,7 @@ export function MembersPage() {
                   </div>
                 </td>
                 <td className="px-4 py-3">
-                  <Badge tone={statusToneColor[m.status] ?? "neutral"}>
+                  <Badge tone={memberStatusTone[m.status] ?? "neutral"}>
                     {m.status}
                   </Badge>
                 </td>

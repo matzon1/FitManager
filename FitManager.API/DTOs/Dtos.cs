@@ -26,6 +26,15 @@ public record MemberListItemDto(int Id, string FirstName, string LastName, strin
 
 // Payments
 public record PaymentDto(int Id, int MemberId, string MemberName, decimal Amount, DateTime PaymentDate, string Status, string Notes);
+public record MemberPaymentDto(
+    int Id,
+    decimal Amount,
+    DateTime PaymentDate,
+    string Status,
+    string Notes,
+    string? PlanName,
+    DateTime? PeriodStart,
+    DateTime? PeriodEnd);
 public record CreatePaymentRequest(int MemberId, int MembershipPlanId, PaymentStatus Status, string Notes);
 
 // Attendance

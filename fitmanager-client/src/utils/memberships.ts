@@ -16,3 +16,17 @@ export const stateLabel: Record<State, string> = {
   ExpiringSoon: "Expiring soon",
   Expired: "Expired",
 };
+
+export const memberStatusTone: Record<string, Tone> = {
+  Active: "success",
+  Frozen: "info",
+  Expired: "neutral",
+  Cancelled: "danger",
+};
+
+export const paymentStatusTone: Record<string, Tone> = {
+  Paid: "success",
+  Pending: "warning",
+  Overdue: "danger",
+  Refunded: "neutral",
+};
