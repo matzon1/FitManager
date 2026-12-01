@@ -240,8 +240,10 @@ public class DashboardController(AppDbContext db) : ControllerBase
             .ToListAsync();
         var revenueThisMonth = paidAmounts.Sum();
         var checkInsToday = await db.AttendanceLogs.CountAsync(a => a.CheckInTime.Date == now.Date);
+        var limit = now.AddDays(MembershipStateCalculator.ExpiringSoonDays);
         var expiringSoon = await db.MemberMemberships
-            .CountAsync(mm => mm.Status == MembershipStatus.Active && mm.EndDate <= now.AddDays(MembershipStateCalculator.ExpiringSoonDays));
+            .CountAsync(mm => mm.EndDate >= now && mm.EndDate <= limit
+            && !db.MemberMemberships.Any(o => o.MemberId == mm.MemberId && o.EndDate > mm.EndDate));
         var recentCheckIns = await db.AttendanceLogs
             .Include(a => a.Member)
             .OrderByDescending(a => a.CheckInTime)
