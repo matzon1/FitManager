@@ -30,6 +30,17 @@ export interface MemberMembershipStatus {
   lastPlanName: string | null;
 }
 
+export interface MemberPayment {
+  id: number;
+  amount: number;
+  paymentDate: string;
+  status: string;
+  notes: string;
+  planName: string | null;
+  periodStart: string | null;
+  periodEnd: string | null;
+}
+
 export interface Payment {
   id: number;
   memberId: number;

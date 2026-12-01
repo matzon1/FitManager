@@ -134,4 +134,38 @@ public class MembersController(AppDbContext db) : ControllerBase
        
 
     }
+
+    [HttpGet("{id}/payments")]
+    public async Task<ActionResult<List<MemberPaymentDto>>> GetPayments(int id)
+    {
+        var memberExists = await db.Members.AnyAsync(m => m.Id == id);
+        if (!memberExists) return NotFound();
+
+        var payments = await db.Payments
+            .Where(p => p.MemberId == id)
+            .OrderByDescending(p => p.PaymentDate)
+            .ToListAsync();
+
+        // One query for all memberships of these payments (no N+1)
+        var membershipIds = payments
+            .Where(p => p.MemberMembershipId != null)
+            .Select(p => p.MemberMembershipId!.Value)
+            .ToList();
+
+        var memberships = await db.MemberMemberships
+            .Include(mm => mm.MembershipPlan)
+            .Where(mm => membershipIds.Contains(mm.Id))
+            .ToDictionaryAsync(mm => mm.Id);
+
+        return payments.Select(p =>
+        {
+            MemberMembership? mm = null;
+            if (p.MemberMembershipId.HasValue)
+                memberships.TryGetValue(p.MemberMembershipId.Value, out mm);
+
+            return new MemberPaymentDto(
+                p.Id, p.Amount, p.PaymentDate, p.Status.ToString(), p.Notes,
+                mm?.MembershipPlan.Name, mm?.StartDate, mm?.EndDate);
+        }).ToList();
+    }
 }

@@ -1,5 +1,5 @@
 import api from './client';
-import type { Member, MembershipPlan, Payment, AttendanceLog, DashboardStats, LoginResponse, MemberMembershipStatus, MemberListItem, PagedResult } from '../types';
+import type { Member, MembershipPlan, MemberPayment, Payment, AttendanceLog, DashboardStats, LoginResponse, MemberMembershipStatus, MemberListItem, PagedResult } from '../types';
 
 export const authApi = {
   login: (username: string, password: string) =>
@@ -31,6 +31,8 @@ export const membersApi = {
   delete: (id: number) => api.delete(`/members/${id}`),
   getMembershipStatus: (id: number) => 
     api.get<MemberMembershipStatus>(`/members/${id}/membership-status`).then(r => r.data),
+    getPayments: (id: number) =>
+    api.get<MemberPayment[]>(`/members/${id}/payments`).then(r => r.data),
 };
 
 
