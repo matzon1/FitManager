@@ -495,3 +495,5 @@ dist/
 # Environment files
 .env
 .env.*
+
+FitManager.API/wwwroot/
