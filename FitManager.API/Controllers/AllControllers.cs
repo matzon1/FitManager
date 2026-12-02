@@ -123,9 +123,7 @@ public class PaymentsController(AppDbContext db, IValidator<CreatePaymentRequest
         var validationResult = await validator.ValidateAsync(req);
         if (!validationResult.IsValid) return ValidationProblem(new ValidationProblemDetails(validationResult.ToDictionary()));
 
-
-        var plan = await db.MembershipPlans
-       .FindAsync(req.MembershipPlanId);
+        var plan = await db.MembershipPlans.FindAsync(req.MembershipPlanId);
         if (plan is null || !plan.IsActive) return NotFound("Plan not found.");
 
         var member = await db.Members.FindAsync(req.MemberId);
@@ -133,37 +131,32 @@ public class PaymentsController(AppDbContext db, IValidator<CreatePaymentRequest
 
         await using var tx = await db.Database.BeginTransactionAsync();
 
-        int? membershipId = null;
-        if (req.Status == PaymentStatus.Paid)
+        // A renewal starts when the current membership ends. If none is active, it starts now.
+        var latest = await db.MemberMemberships
+            .Where(mm => mm.MemberId == req.MemberId)
+            .OrderByDescending(mm => mm.EndDate)
+            .FirstOrDefaultAsync();
+
+        var start = latest is not null && latest.EndDate > DateTime.UtcNow
+            ? latest.EndDate
+            : DateTime.UtcNow;
+
+        var membership = new MemberMembership
         {
-            var latest = await db.MemberMemberships
-                .Where(mm => mm.MemberId == req.MemberId)
-                .OrderByDescending(mm => mm.EndDate)
-                .FirstOrDefaultAsync();
-
-            var start = latest is not null && latest.EndDate > DateTime.UtcNow
-                ? latest.EndDate
-                : DateTime.UtcNow;
-
-            var membership = new MemberMembership
-            {
-                MemberId = member.Id,
-                MembershipPlanId = plan.Id,
-                StartDate = start,
-                EndDate = start.AddMonths(plan.DurationMonths)
-            };
-            db.MemberMemberships.Add(membership);
-            await db.SaveChangesAsync();   // now membership.Id has a value
-            membershipId = membership.Id;
-        }
+            MemberId = member.Id,
+            MembershipPlanId = plan.Id,
+            StartDate = start,
+            EndDate = start.AddMonths(plan.DurationMonths)
+        };
+        db.MemberMemberships.Add(membership);
+        await db.SaveChangesAsync();   // now membership.Id has a value
 
         var payment = new Payment
         {
             MemberId = member.Id,
-            MemberMembershipId = membershipId,
+            MemberMembershipId = membership.Id,
             MembershipPlanId = plan.Id,
             Amount = plan.Price,
-            Status = req.Status,
             Notes = req.Notes
         };
         db.Payments.Add(payment);

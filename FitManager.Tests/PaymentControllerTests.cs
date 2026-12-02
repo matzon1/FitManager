@@ -56,32 +56,60 @@ public class PaymentsControllerTests
     }
 
 
-    [Fact]
-    public async Task Create_PendingPayment_StillRemembersThePlan()
+    private static AppDbContext CreateDb(SqliteConnection connection)
     {
-        using var connection = new SqliteConnection("DataSource=:memory:");
-        connection.Open();
         var options = new DbContextOptionsBuilder<AppDbContext>()
             .UseSqlite(connection)
             .Options;
-        using var db = new AppDbContext(options);
+        var db = new AppDbContext(options);
         db.Database.EnsureCreated();
+        return db;
+    }
 
+    [Fact]
+    public async Task Create_SavesThePlanAndCreatesTheMembership()
+    {
+        using var connection = new SqliteConnection("DataSource=:memory:");
+        connection.Open();
+        using var db = CreateDb(connection);
         var member = new Member { FirstName = "Test", LastName = "Member", Email = "test@example.com" };
         var plan = new MembershipPlan { Name = "Quarterly", Price = 134.99m, DurationMonths = 3 };
         db.Members.Add(member);
         db.MembershipPlans.Add(plan);
         db.SaveChanges();
-
         var controller = new PaymentsController(db, new CreatePaymentRequestValidator());
 
-        // Pending = no membership is created, but the plan must be kept
-        await controller.Create(new CreatePaymentRequest(member.Id, plan.Id, PaymentStatus.Pending, ""));
+        await controller.Create(new CreatePaymentRequest(member.Id, plan.Id, ""));
 
-        var page = (await controller.GetAll(1)).Value!;
-        var payment = Assert.Single(page.Items);
-        Assert.Equal("Quarterly", payment.PlanName);
+        var payment = Assert.Single(db.Payments.ToList());
+        Assert.Equal(plan.Id, payment.MembershipPlanId);
+        Assert.Equal(PaymentStatus.Paid, payment.Status);
         Assert.Equal(134.99m, payment.Amount);
+
+        var membership = Assert.Single(db.MemberMemberships.ToList());
+        Assert.Equal(membership.Id, payment.MemberMembershipId);
+        Assert.Equal(membership.StartDate.AddMonths(3), membership.EndDate);
+    }
+
+    [Fact]
+    public async Task Create_RenewalBeforeTheEnd_StartsWhenTheCurrentMembershipEnds()
+    {
+        using var connection = new SqliteConnection("DataSource=:memory:");
+        connection.Open();
+        using var db = CreateDb(connection);
+        var member = new Member { FirstName = "Test", LastName = "Member", Email = "test@example.com" };
+        var plan = new MembershipPlan { Name = "Monthly", Price = 49.99m, DurationMonths = 1 };
+        db.Members.Add(member);
+        db.MembershipPlans.Add(plan);
+        db.SaveChanges();
+        var controller = new PaymentsController(db, new CreatePaymentRequestValidator());
+
+        await controller.Create(new CreatePaymentRequest(member.Id, plan.Id, ""));
+        await controller.Create(new CreatePaymentRequest(member.Id, plan.Id, ""));
+
+        var memberships = db.MemberMemberships.OrderBy(mm => mm.StartDate).ToList();
+        Assert.Equal(2, memberships.Count);
+        Assert.Equal(memberships[0].EndDate, memberships[1].StartDate);
     }
 }
 

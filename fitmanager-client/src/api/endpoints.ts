@@ -47,7 +47,7 @@ export const plansApi = {
 export const paymentsApi = {
     getPage: (page: number) =>
     api.get<PagedResult<Payment>>('/payments', { params: { page } }).then(r => r.data),
-  create: (data: { memberId: number; membershipPlanId: number; status: number; notes: string }) =>
+  create: (data: { memberId: number; membershipPlanId: number; notes: string }) =>
     api.post<Payment>('/payments', data).then(r => r.data),
 };
 

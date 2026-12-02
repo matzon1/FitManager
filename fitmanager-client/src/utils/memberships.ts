@@ -23,10 +23,3 @@ export const memberStatusTone: Record<string, Tone> = {
   Expired: "neutral",
   Cancelled: "danger",
 };
-
-export const paymentStatusTone: Record<string, Tone> = {
-  Paid: "success",
-  Pending: "warning",
-  Overdue: "danger",
-  Refunded: "neutral",
-};
