@@ -217,22 +217,27 @@ export function PaymentsPage() {
         <table className="w-full text-sm">
           <thead className="bg-surface-2 border-b border-border">
             <tr>
-              {["Member", "Amount", "Status", "Notes", "Payment Date"].map(
-                (h) => (
-                  <th
-                    key={h}
-                    className="text-left px-4 py-3 font-medium text-muted"
-                  >
-                    {h}
-                  </th>
-                ),
-              )}
+              {[
+                "Member",
+                "Plan",
+                "Amount",
+                "Status",
+                "Notes",
+                "Payment Date",
+              ].map((h) => (
+                <th
+                  key={h}
+                  className="text-left px-4 py-3 font-medium text-muted"
+                >
+                  {h}
+                </th>
+              ))}
             </tr>
           </thead>
           <tbody className="divide-y divide-border">
             {payments.length === 0 && (
               <tr>
-                <td colSpan={5} className="px-4 py-6 text-center text-muted">
+                <td colSpan={6} className="px-4 py-6 text-center text-muted">
                   No payments yet.
                 </td>
               </tr>
@@ -241,6 +246,10 @@ export function PaymentsPage() {
               <tr key={p.id} className="hover:bg-surface-2">
                 <td className="px-4 py-3 font-medium text-foreground">
                   {p.memberName}
+                </td>
+
+                <td className="px-4 py-3 text-foreground">
+                  {p.planName ?? "-"}
                 </td>
                 <td className="px-4 py-3 text-foreground">
                   {p.amount.toFixed(2)}
