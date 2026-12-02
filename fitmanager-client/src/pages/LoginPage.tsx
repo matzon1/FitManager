@@ -1,11 +1,12 @@
 import { useNavigate } from "react-router-dom";
-import { Dumbbell } from "lucide-react";
 import { authApi } from "../api/endpoints";
 import { useAuthStore } from "../store/authStore";
 import { useState } from "react";
 import { Input } from "../components/ui/Field";
 import Button from "../components/ui/Button";
 import Card from "../components/ui/Card";
+import { isAxiosError } from "axios";
+import { AlertCircle, Dumbbell } from "lucide-react";
 
 export function LoginPage() {
   const [username, setUsername] = useState("");
@@ -23,8 +24,16 @@ export function LoginPage() {
       const data = await authApi.login(username, password);
       login(data.token, data.username, data.role);
       navigate("/");
-    } catch {
-      setError("Invalid username or password.");
+    } catch (err) {
+      if (isAxiosError(err) && err.response?.status === 401) {
+        setError("Invalid username or password.");
+      } else if (isAxiosError(err) && !err.response) {
+        setError(
+          "Cannot reach the server. Check your connection and try again.",
+        );
+      } else {
+        setError("Something went wrong. Please try again.");
+      }
     } finally {
       setLoading(false);
     }
@@ -66,12 +75,20 @@ export function LoginPage() {
               required
             />
           </div>
-          {error && <p className="text-sm text-danger">{error}</p>}
+          {error && (
+            <div
+              role="alert"
+              className="flex items-start gap-2 rounded-lg border border-danger/40 bg-danger/10 px-3 py-2 text-sm text-danger"
+            >
+              <AlertCircle size={16} className="mt-0.5 shrink-0" />
+              <span>{error}</span>
+            </div>
+          )}
           <Button className="w-full" type="submit" disabled={loading}>
             {loading ? "Signing in..." : "Sign in"}
           </Button>
         </form>
-        <p role="alert" className="text-xs text-muted mt-4">
+        <p className="text-xs text-muted mt-4">
           Demo: admin / admin123 or staff / staff123
         </p>
       </Card>
