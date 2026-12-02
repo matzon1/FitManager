@@ -77,14 +77,18 @@ public class MembersController(AppDbContext db, IValidator<CreateMemberRequest> 
         var validation = await createValidator.ValidateAsync(req);
         if (!validation.IsValid) return ValidationProblem(new ValidationProblemDetails(validation.ToDictionary()));
 
+        var email = req.Email.Trim().ToLowerInvariant();
+        if (await db.Members.AnyAsync(m => m.Email.ToLower() == email))
+            return Conflict("A member with this email already exists.");
+
         var member = new Member
         {
             FirstName = req.FirstName.Trim(),
             LastName = req.LastName.Trim(),
-            Email = req.Email.Trim(),
+            Email = email,
             Phone = req.Phone.Trim(),
             DateOfBirth = req.DateOfBirth
-        };
+        };  
         db.Members.Add(member);
         await db.SaveChangesAsync();
         return CreatedAtAction(nameof(GetById), new { id = member.Id },
@@ -101,7 +105,10 @@ public class MembersController(AppDbContext db, IValidator<CreateMemberRequest> 
         if (member is null) return NotFound();
         member.FirstName = req.FirstName;
         member.LastName = req.LastName;
-        member.Email = req.Email;
+        var email = req.Email.Trim().ToLowerInvariant();
+        if (await db.Members.AnyAsync(m => m.Id != id && m.Email.ToLower() == email))
+            return Conflict("A member with this email already exists.");
+        member.Email = email;
         member.Phone = req.Phone;
         member.DateOfBirth = req.DateOfBirth;
         member.Status = req.Status;

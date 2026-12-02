@@ -19,6 +19,7 @@ import { memberStatusTone, stateLabel, stateTone } from "../utils/memberships";
 import { useNavigate } from "react-router-dom";
 import MemberPanel from "../components/MemberPanel";
 import Pagination from "../components/Pagination";
+import { isAxiosError } from "axios";
 
 // The server sends the status as text, but it wants a number when we save
 const statusValues: Record<string, number> = {
@@ -144,8 +145,12 @@ export function MembersPage() {
         memberId = member.id;
         setCreatedId(member.id);
         refreshAll();
-      } catch {
-        setError("Failed to create the member. Check the data and try again.");
+      } catch (err) {
+        setError(
+          isAxiosError(err) && err.response?.status === 409
+            ? "A member with this email already exists. Go back and change the email."
+            : "Failed to create the member. Check the data and try again.",
+        );
         setSaving(false);
         return;
       }
@@ -200,8 +205,12 @@ export function MembersPage() {
       await membersApi.update(editingId, editForm);
       refreshAll();
       closeEdit();
-    } catch {
-      setEditError("Failed to save the changes. Check the data and try again.");
+    } catch (err) {
+      setEditError(
+        isAxiosError(err) && err.response?.status === 409
+          ? "A member with this email already exists."
+          : "Failed to save the changes. Check the data and try again.",
+      );
     } finally {
       setEditSaving(false);
     }
