@@ -198,6 +198,8 @@ public class AttendanceController(AppDbContext db) : ControllerBase
     {
         var member = await db.Members.FindAsync(memberId);
         if (member is null) return NotFound("Member not found.");
+        if (member.Status is MemberStatus.Cancelled or MemberStatus.Frozen)
+            return Conflict($"This member is {member.Status.ToString().ToLower()}. Check-in is not allowed.");
         if (await db.AttendanceLogs.AnyAsync(a => a.MemberId == memberId && a.CheckOutTime == null))
            return Conflict("Member is already checked in");
         var log = new AttendanceLog { MemberId = memberId };
@@ -227,7 +229,10 @@ public class DashboardController(AppDbContext db) : ControllerBase
     public async Task<DashboardStatsDto> GetStats()
     {
         var now = DateTime.UtcNow;
-        var activeMembers = await db.Members.CountAsync(m => m.Status == MemberStatus.Active);
+        // Active = still a member (not frozen or cancelled) AND has a membership that has not ended
+        var activeMembers = await db.Members.CountAsync(m =>
+            m.Status == MemberStatus.Active &&
+            m.MemberMemberships.Any(mm => mm.EndDate >= now));
         var paidAmounts = await db.Payments
             .Where(p => p.Status == PaymentStatus.Paid && p.PaymentDate.Month == now.Month && p.PaymentDate.Year == now.Year)
             .Select(p => p.Amount)

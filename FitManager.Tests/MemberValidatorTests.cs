@@ -90,4 +90,12 @@ public class MemberValidatorsTests
 
         Assert.False(_update.Validate(request).IsValid);
     }
+
+    [Fact]
+    public void Update_StatusExpired_Fails()
+    {
+        var request = ValidUpdate() with { Status = MemberStatus.Expired };
+
+        Assert.False(_update.Validate(request).IsValid);
+    }
 }
