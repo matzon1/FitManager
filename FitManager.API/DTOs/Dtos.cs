@@ -35,7 +35,7 @@ public record MemberPaymentDto(
     string? PlanName,
     DateTime? PeriodStart,
     DateTime? PeriodEnd);
-public record CreatePaymentRequest(int MemberId, int MembershipPlanId, PaymentStatus Status, string Notes);
+public record CreatePaymentRequest(int MemberId, int MembershipPlanId, string Notes);
 
 // Attendance
 public record AttendanceLogDto(int Id, int MemberId, string MemberName, DateTime CheckInTime, DateTime? CheckOutTime);

@@ -5,12 +5,7 @@ import Button from "./ui/Button";
 import Card from "./ui/Card";
 import { membersApi } from "../api/endpoints";
 import { parseUtc } from "../utils/dates";
-import {
-  memberStatusTone,
-  paymentStatusTone,
-  stateLabel,
-  stateTone,
-} from "../utils/memberships";
+import { memberStatusTone, stateLabel, stateTone } from "../utils/memberships";
 import type { MemberListItem } from "../types";
 
 type Props = {
@@ -101,7 +96,7 @@ export default function MemberPanel({
           <table className="w-full text-sm">
             <thead className="bg-surface-2 border-b border-border">
               <tr>
-                {["Date", "Plan", "Period", "Amount", "Status"].map((h) => (
+                {["Date", "Plan", "Period", "Amount"].map((h) => (
                   <th
                     key={h}
                     className="text-left px-4 py-2 font-medium text-muted"
@@ -114,7 +109,7 @@ export default function MemberPanel({
             <tbody className="divide-y divide-border">
               {payments.length === 0 && (
                 <tr>
-                  <td colSpan={5} className="px-4 py-4 text-center text-muted">
+                  <td colSpan={4} className="px-4 py-4 text-center text-muted">
                     No payments yet.
                   </td>
                 </tr>
@@ -134,11 +129,6 @@ export default function MemberPanel({
                   </td>
                   <td className="px-4 py-2 text-foreground">
                     {p.amount.toFixed(2)}
-                  </td>
-                  <td className="px-4 py-2">
-                    <Badge tone={paymentStatusTone[p.status] ?? "neutral"}>
-                      {p.status}
-                    </Badge>
                   </td>
                 </tr>
               ))}

@@ -30,7 +30,7 @@ function stateText(s: MemberMembershipStatus): string {
   return `Expired on ${date}`;
 }
 
-const emptyForm = { planId: 0, status: 0, notes: "" };
+const emptyForm = { planId: 0, notes: "" };
 
 export function PaymentsPage() {
   const queryClient = useQueryClient();
@@ -98,7 +98,6 @@ export function PaymentsPage() {
       await paymentsApi.create({
         memberId,
         membershipPlanId: planId,
-        status: form.status,
         notes: form.notes,
       });
       closeForm();
@@ -177,20 +176,8 @@ export function PaymentsPage() {
               </div>
             )}
 
-            <Select
-              aria-label="Payment status"
-              value={form.status}
-              onChange={(e) =>
-                setForm({ ...form, status: Number(e.target.value) })
-              }
-            >
-              <option value={0}>Paid</option>
-              <option value={1}>Pending</option>
-              <option value={2}>Overdue</option>
-              <option value={3}>Refunded</option>
-            </Select>
-
             <Input
+              className="sm:col-span-2"
               aria-label="Notes"
               placeholder="Notes"
               value={form.notes}
@@ -217,27 +204,22 @@ export function PaymentsPage() {
         <table className="w-full text-sm">
           <thead className="bg-surface-2 border-b border-border">
             <tr>
-              {[
-                "Member",
-                "Plan",
-                "Amount",
-                "Status",
-                "Notes",
-                "Payment Date",
-              ].map((h) => (
-                <th
-                  key={h}
-                  className="text-left px-4 py-3 font-medium text-muted"
-                >
-                  {h}
-                </th>
-              ))}
+              {["Member", "Plan", "Amount", "Notes", "Payment Date"].map(
+                (h) => (
+                  <th
+                    key={h}
+                    className="text-left px-4 py-3 font-medium text-muted"
+                  >
+                    {h}
+                  </th>
+                ),
+              )}
             </tr>
           </thead>
           <tbody className="divide-y divide-border">
             {payments.length === 0 && (
               <tr>
-                <td colSpan={6} className="px-4 py-6 text-center text-muted">
+                <td colSpan={5} className="px-4 py-6 text-center text-muted">
                   No payments yet.
                 </td>
               </tr>
@@ -253,11 +235,6 @@ export function PaymentsPage() {
                 </td>
                 <td className="px-4 py-3 text-foreground">
                   {p.amount.toFixed(2)}
-                </td>
-                <td className="px-4 py-3">
-                  <Badge tone={paymentStatusTone[p.status] ?? "neutral"}>
-                    {p.status}
-                  </Badge>
                 </td>
                 <td className="px-4 py-3 text-muted">{p.notes}</td>
                 <td className="px-4 py-3 text-muted">

@@ -37,8 +37,7 @@ public static class DbSeeder
 
         context.Payments.AddRange(
             new Payment { MemberId = members[0].Id, MembershipPlanId = plans[2].Id, Amount = 480.00m, Status = PaymentStatus.Paid },
-            new Payment { MemberId = members[1].Id, MembershipPlanId = plans[0].Id, Amount = 50.00m, Status = PaymentStatus.Paid },
-            new Payment { MemberId = members[2].Id, MembershipPlanId = plans[1].Id, Amount = 135.00m, Status = PaymentStatus.Overdue, Notes = "Overdue since last month" }
+            new Payment { MemberId = members[1].Id, MembershipPlanId = plans[0].Id, Amount = 50.00m, Status = PaymentStatus.Paid }
         );
 
         context.AttendanceLogs.AddRange(

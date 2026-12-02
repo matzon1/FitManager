@@ -81,7 +81,6 @@ export function MembersPage() {
   const [step, setStep] = useState<1 | 2>(1);
   const [form, setForm] = useState(emptyForm);
   const [planId, setPlanId] = useState(0);
-  const [payStatus, setPayStatus] = useState(0);
   const [notes, setNotes] = useState("");
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
@@ -102,7 +101,6 @@ export function MembersPage() {
     setStep(1);
     setForm(emptyForm);
     setPlanId(0);
-    setPayStatus(0);
     setNotes("");
     setError("");
     setCreatedId(null);
@@ -161,7 +159,6 @@ export function MembersPage() {
       await paymentsApi.create({
         memberId,
         membershipPlanId: planId,
-        status: payStatus,
         notes,
       });
       refreshAll();
@@ -307,22 +304,12 @@ export function MembersPage() {
                 value={planId}
                 onChange={setPlanId}
               />
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <Select
-                  aria-label="Payment status"
-                  value={payStatus}
-                  onChange={(e) => setPayStatus(Number(e.target.value))}
-                >
-                  <option value={0}>Paid now</option>
-                  <option value={1}>Pay later (pending)</option>
-                </Select>
-                <Input
-                  aria-label="Notes"
-                  placeholder="Notes"
-                  value={notes}
-                  onChange={(e) => setNotes(e.target.value)}
-                />
-              </div>
+              <Input
+                aria-label="Notes"
+                placeholder="Notes"
+                value={notes}
+                onChange={(e) => setNotes(e.target.value)}
+              />
 
               {error && (
                 <p role="alert" className="text-sm text-danger">

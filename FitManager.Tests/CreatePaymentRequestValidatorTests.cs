@@ -12,7 +12,7 @@ public class CreatePaymentRequestValidatorTests
     [Fact]
     public void Validate_ValidRequest_Passes()
     {
-        var request = new CreatePaymentRequest(1, 1, PaymentStatus.Paid, "Test");
+        var request = new CreatePaymentRequest(1, 1, "Test");
 
         var result = _validator.Validate(request);
 
@@ -24,8 +24,7 @@ public class CreatePaymentRequestValidatorTests
     [InlineData(-1)]
     public void Validate_MemberIdIsZeroOrNegative_Fails(int memberId)
     {
-        var request = new CreatePaymentRequest(memberId, 1, PaymentStatus.Paid, "Test");
-
+        var request = new CreatePaymentRequest(memberId, 1, "Test");
         var result = _validator.Validate(request);
 
         Assert.False(result.IsValid);
@@ -36,7 +35,7 @@ public class CreatePaymentRequestValidatorTests
     [InlineData(-1)]
     public void Validate_MembershipPlanIdIsZeroOrNegative_Fails(int membershipPlanId)
     {
-        var request = new CreatePaymentRequest(1, membershipPlanId, PaymentStatus.Paid, "Test");
+        var request = new CreatePaymentRequest(1, membershipPlanId, "Test");
 
         var result = _validator.Validate(request);
 
