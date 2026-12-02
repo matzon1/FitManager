@@ -63,9 +63,6 @@ export function MembersPage() {
     placeholderData: keepPreviousData,
   });
   const members = data?.items ?? [];
-  const totalPages = data
-    ? Math.max(1, Math.ceil(data.totalCount / data.pageSize))
-    : 1;
 
   const headers = role === "Admin" ? [...baseHeaders, "Actions"] : baseHeaders;
 

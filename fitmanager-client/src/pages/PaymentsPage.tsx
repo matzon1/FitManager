@@ -14,10 +14,10 @@ import { parseUtc } from "../utils/dates";
 import Button from "../components/ui/Button";
 import Badge from "../components/ui/Badge";
 import Card from "../components/ui/Card";
-import { Input, Select } from "../components/ui/Field";
+import { Input } from "../components/ui/Field";
 import MemberSearch from "../components/MemberSearch";
 import Pagination from "../components/Pagination";
-import { paymentStatusTone, stateTone } from "../utils/memberships";
+import { stateTone } from "../utils/memberships";
 import PlanPicker from "./PlanPicker";
 
 function stateText(s: MemberMembershipStatus): string {
