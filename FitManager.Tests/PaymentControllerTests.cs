@@ -5,6 +5,7 @@ using FitManager.API.Validators;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Xunit;
+using FitManager.API.DTOs;
 
 namespace FitManager.Tests;
 
@@ -53,4 +54,34 @@ public class PaymentsControllerTests
         Assert.Equal(5, page2.Items.Count());
         Assert.Equal("0", page2.Items.Last().Notes);     // the oldest is at the end
     }
+
+
+    [Fact]
+    public async Task Create_PendingPayment_StillRemembersThePlan()
+    {
+        using var connection = new SqliteConnection("DataSource=:memory:");
+        connection.Open();
+        var options = new DbContextOptionsBuilder<AppDbContext>()
+            .UseSqlite(connection)
+            .Options;
+        using var db = new AppDbContext(options);
+        db.Database.EnsureCreated();
+
+        var member = new Member { FirstName = "Test", LastName = "Member", Email = "test@example.com" };
+        var plan = new MembershipPlan { Name = "Quarterly", Price = 134.99m, DurationMonths = 3 };
+        db.Members.Add(member);
+        db.MembershipPlans.Add(plan);
+        db.SaveChanges();
+
+        var controller = new PaymentsController(db, new CreatePaymentRequestValidator());
+
+        // Pending = no membership is created, but the plan must be kept
+        await controller.Create(new CreatePaymentRequest(member.Id, plan.Id, PaymentStatus.Pending, ""));
+
+        var page = (await controller.GetAll(1)).Value!;
+        var payment = Assert.Single(page.Items);
+        Assert.Equal("Quarterly", payment.PlanName);
+        Assert.Equal(134.99m, payment.Amount);
+    }
 }
+

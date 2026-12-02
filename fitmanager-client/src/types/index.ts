@@ -49,6 +49,7 @@ export interface Payment {
   paymentDate: string;
   status: PaymentStatus;
   notes: string;
+  planName: string | null;
 }
 
 export interface AttendanceLog {

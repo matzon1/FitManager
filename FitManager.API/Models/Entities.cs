@@ -50,12 +50,14 @@ public class Payment
     public int Id { get; set; }
     public int MemberId { get; set; }
     public int? MemberMembershipId { get; set; }
+    public int? MembershipPlanId { get; set; }
     public decimal Amount { get; set; }
     public DateTime PaymentDate { get; set; } = DateTime.UtcNow;
     public PaymentStatus Status { get; set; } = PaymentStatus.Paid;
     public string Notes { get; set; } = string.Empty;
 
     public Member Member { get; set; } = null!;
+    public MembershipPlan? MembershipPlan { get; set; }
 }
 
 public enum PaymentStatus { Paid, Pending, Overdue, Refunded }

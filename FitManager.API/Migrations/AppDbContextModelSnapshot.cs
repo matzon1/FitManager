@@ -173,6 +173,9 @@ namespace FitManager.API.Migrations
                     b.Property<int?>("MemberMembershipId")
                         .HasColumnType("INTEGER");
 
+                    b.Property<int?>("MembershipPlanId")
+                        .HasColumnType("INTEGER");
+
                     b.Property<string>("Notes")
                         .IsRequired()
                         .HasColumnType("TEXT");
@@ -186,6 +189,8 @@ namespace FitManager.API.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("MemberId");
+
+                    b.HasIndex("MembershipPlanId");
 
                     b.ToTable("Payments");
                 });
@@ -228,7 +233,13 @@ namespace FitManager.API.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
+                    b.HasOne("FitManager.API.Models.MembershipPlan", "MembershipPlan")
+                        .WithMany()
+                        .HasForeignKey("MembershipPlanId");
+
                     b.Navigation("Member");
+
+                    b.Navigation("MembershipPlan");
                 });
 
             modelBuilder.Entity("FitManager.API.Models.Member", b =>

@@ -15,9 +15,9 @@ public static class DbSeeder
 
         var plans = new List<MembershipPlan>
         {
-            new() { Name = "Monthly", Description = "Rolling monthly membership", Price = 49.99m, DurationMonths = 1 },
-            new() { Name = "Quarterly", Description = "3-month membership, save 10%", Price = 134.99m, DurationMonths = 3 },
-            new() { Name = "Annual", Description = "12-month membership, best value", Price = 479.99m, DurationMonths = 12 }
+            new() { Name = "Monthly", Description = "Rolling monthly membership", Price = 50.00m, DurationMonths = 1 },
+            new() { Name = "Quarterly", Description = "3-month membership, save 10%", Price = 135.00m, DurationMonths = 3 },
+            new() { Name = "Annual", Description = "12-month membership, best value", Price = 480.00m, DurationMonths = 12 }
         };
         context.MembershipPlans.AddRange(plans);
 
@@ -36,9 +36,9 @@ public static class DbSeeder
         );
 
         context.Payments.AddRange(
-            new Payment { MemberId = members[0].Id, Amount = 479.99m, Status = PaymentStatus.Paid, Notes = "Annual plan" },
-            new Payment { MemberId = members[1].Id, Amount = 49.99m, Status = PaymentStatus.Paid, Notes = "Monthly plan" },
-            new Payment { MemberId = members[2].Id, Amount = 134.99m, Status = PaymentStatus.Overdue, Notes = "Quarterly plan - overdue" }
+            new Payment { MemberId = members[0].Id, MembershipPlanId = plans[2].Id, Amount = 480.00m, Status = PaymentStatus.Paid },
+            new Payment { MemberId = members[1].Id, MembershipPlanId = plans[0].Id, Amount = 50.00m, Status = PaymentStatus.Paid },
+            new Payment { MemberId = members[2].Id, MembershipPlanId = plans[1].Id, Amount = 135.00m, Status = PaymentStatus.Overdue, Notes = "Overdue since last month" }
         );
 
         context.AttendanceLogs.AddRange(

@@ -158,6 +158,7 @@ public class MembersController(AppDbContext db, IValidator<CreateMemberRequest> 
         if (!memberExists) return NotFound();
 
         var payments = await db.Payments
+            .Include(p => p.MembershipPlan)
             .Where(p => p.MemberId == id)
             .OrderByDescending(p => p.PaymentDate)
             .ToListAsync();
@@ -181,7 +182,7 @@ public class MembersController(AppDbContext db, IValidator<CreateMemberRequest> 
 
             return new MemberPaymentDto(
                 p.Id, p.Amount, p.PaymentDate, p.Status.ToString(), p.Notes,
-                mm?.MembershipPlan.Name, mm?.StartDate, mm?.EndDate);
+                p.MembershipPlan?.Name ?? mm?.MembershipPlan.Name, mm?.StartDate, mm?.EndDate);
         }).ToList();
     }
 }

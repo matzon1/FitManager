@@ -110,7 +110,7 @@ public class PaymentsController(AppDbContext db, IValidator<CreatePaymentRequest
             .ThenByDescending(p => p.Id)
             .Skip((page - 1) * PageSize)
             .Take(PageSize)
-            .Select(p => new PaymentDto(p.Id, p.MemberId, p.Member.FirstName + " " + p.Member.LastName, p.Amount, p.PaymentDate, p.Status.ToString(), p.Notes))
+            .Select(p => new PaymentDto(p.Id, p.MemberId, p.Member.FirstName + " " + p.Member.LastName, p.Amount, p.PaymentDate, p.Status.ToString(), p.Notes, p.MembershipPlan == null ? null : p.MembershipPlan.Name))
             .ToListAsync();
 
         return new PagedResult<PaymentDto>(items, total, page, PageSize);
@@ -161,6 +161,7 @@ public class PaymentsController(AppDbContext db, IValidator<CreatePaymentRequest
         {
             MemberId = member.Id,
             MemberMembershipId = membershipId,
+            MembershipPlanId = plan.Id,
             Amount = plan.Price,
             Status = req.Status,
             Notes = req.Notes
@@ -170,15 +171,15 @@ public class PaymentsController(AppDbContext db, IValidator<CreatePaymentRequest
         await tx.CommitAsync();
 
         return CreatedAtAction(nameof(GetById), new { id = payment.Id },
-            new PaymentDto(payment.Id, payment.MemberId, member.FirstName + " " + member.LastName, payment.Amount, payment.PaymentDate, payment.Status.ToString(), payment.Notes));
+            new PaymentDto(payment.Id, payment.MemberId, member.FirstName + " " + member.LastName, payment.Amount, payment.PaymentDate, payment.Status.ToString(), payment.Notes, plan.Name));
     }
 
     [HttpGet("{id}")]
     public async Task<ActionResult<PaymentDto>> GetById(int id)
     {
-        var payment = await db.Payments.Include(p => p.Member).FirstOrDefaultAsync(p => p.Id == id);
+        var payment = await db.Payments.Include(p => p.Member).Include(p => p.MembershipPlan).FirstOrDefaultAsync(p => p.Id == id);
         if (payment is null) return NotFound();
-        return new PaymentDto(payment.Id, payment.MemberId, payment.Member.FirstName + " " + payment.Member.LastName, payment.Amount, payment.PaymentDate, payment.Status.ToString(), payment.Notes);
+        return new PaymentDto(payment.Id, payment.MemberId, payment.Member.FirstName + " " + payment.Member.LastName, payment.Amount, payment.PaymentDate, payment.Status.ToString(), payment.Notes, payment.MembershipPlan?.Name);
     }
 }
 
