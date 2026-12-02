@@ -43,20 +43,21 @@ public class MembersController(AppDbContext db, IValidator<CreateMemberRequest> 
                 .ToListAsync();
 
         var ids = pageMembers.Select(m => m.Id).ToList();
-        var ends = await db.MemberMemberships
-            .Where(mm => ids.Contains(mm.MemberId))
-            .Select(mm => new { mm.MemberId, mm.EndDate })
-            .ToListAsync();
-        var latestEnd = ends
+        var memberships = await db.MemberMemberships
+    .Where(mm => ids.Contains(mm.MemberId))
+    .Select(mm => new { mm.MemberId, mm.EndDate, PlanName = mm.MembershipPlan.Name })
+    .ToListAsync();
+        var latest = memberships
             .GroupBy(x => x.MemberId)
-            .ToDictionary(g => g.Key, g => g.Max(x => x.EndDate));
+            .ToDictionary(g => g.Key, g => g.OrderByDescending(x => x.EndDate).First());
 
         var now = DateTime.UtcNow;
         var items = pageMembers.Select(m =>
         {
-            DateTime? end = latestEnd.TryGetValue(m.Id, out var e) ? e : null;
+            latest.TryGetValue(m.Id, out var last);
+            DateTime? end = last?.EndDate;
             return new MemberListItemDto(m.Id, m.FirstName, m.LastName, m.Email, m.Phone,
-                m.JoinDate, m.Status.ToString(), MembershipStateCalculator.Get(end, now), end);
+                m.JoinDate, m.Status.ToString(), MembershipStateCalculator.Get(end, now), end, last?.PlanName);
         }).ToList();
 
         return new PagedResult<MemberListItemDto>(items, total, page, PageSize);

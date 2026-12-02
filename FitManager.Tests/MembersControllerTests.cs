@@ -76,4 +76,31 @@ public class MembersControllerTests
 
         Assert.IsType<NoContentResult>(result);
     }
+
+    [Fact]
+    public async Task GetAll_ShowsThePlanOfTheLatestMembership()
+    {
+        using var connection = new SqliteConnection("DataSource=:memory:");
+        connection.Open();
+        using var db = CreateDb(connection);
+
+        var monthly = new MembershipPlan { Name = "Monthly", Price = 49.99m, DurationMonths = 1 };
+        var annual = new MembershipPlan { Name = "Annual", Price = 479.99m, DurationMonths = 12 };
+        var alice = new Member { FirstName = "Alice", LastName = "Smith", Email = "alice@example.com" };
+        db.MembershipPlans.AddRange(monthly, annual);
+        db.Members.Add(alice);
+        db.SaveChanges();
+
+        var now = DateTime.UtcNow;
+        db.MemberMemberships.AddRange(
+            new MemberMembership { MemberId = alice.Id, MembershipPlanId = monthly.Id, StartDate = now.AddMonths(-2), EndDate = now.AddMonths(-1) },
+            new MemberMembership { MemberId = alice.Id, MembershipPlanId = annual.Id, StartDate = now.AddMonths(-1), EndDate = now.AddMonths(11) });
+        db.SaveChanges();
+
+        var result = await CreateController(db).GetAll(null);
+
+        var item = Assert.Single(result.Value!.Items);
+        Assert.Equal("Annual", item.MembershipPlanName);
+        Assert.Equal("Active", item.MembershipState);
+    }
 }

@@ -62,9 +62,15 @@ export default function MemberPanel({
         <Badge tone={stateTone[member.membershipState]}>
           {stateLabel[member.membershipState]}
         </Badge>
+        {member.membershipPlanName && (
+          <span className="text-sm text-foreground">
+            {member.membershipPlanName}
+          </span>
+        )}
         {member.membershipEndDate && (
           <span className="text-sm text-muted">
-            Ends {formatDate(member.membershipEndDate)}
+            {member.membershipState === "Expired" ? "Ended" : "Ends"}{" "}
+            {formatDate(member.membershipEndDate)}
           </span>
         )}
       </div>
