@@ -25,7 +25,6 @@ import { isAxiosError } from "axios";
 const statusValues: Record<string, number> = {
   Active: 0,
   Frozen: 1,
-  Expired: 2,
   Cancelled: 3,
 };
 
@@ -376,7 +375,6 @@ export function MembersPage() {
             >
               <option value={0}>Active</option>
               <option value={1}>Frozen</option>
-              <option value={2}>Expired</option>
               <option value={3}>Cancelled</option>
             </Select>
 

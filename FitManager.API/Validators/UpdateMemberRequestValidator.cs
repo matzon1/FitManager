@@ -1,4 +1,5 @@
 ﻿using FitManager.API.DTOs;
+using FitManager.API.Models;
 using FluentValidation;
 
 namespace FitManager.API.Validators;
@@ -14,6 +15,9 @@ public class UpdateMemberRequestValidator : AbstractValidator<UpdateMemberReques
         RuleFor(x => x.DateOfBirth)
             .GreaterThan(new DateTime(1900, 1, 1))
             .LessThan(_ => DateTime.UtcNow);
-        RuleFor(x => x.Status).IsInEnum();
+        RuleFor(x => x.Status)
+             .IsInEnum()
+             .NotEqual(MemberStatus.Expired)
+             .WithMessage("Status 'Expired' is calculated from the membership. Use Active, Frozen or Cancelled.");
     }
 }

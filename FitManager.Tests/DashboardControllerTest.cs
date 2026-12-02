@@ -55,4 +55,46 @@ public class DashboardControllerTests
         // Assert
         Assert.Equal(1, stats.ExpiringSoon);
     }
+
+    [Fact]
+    public async Task GetStats_ActiveMembers_CountsOnlyActiveStatusWithACurrentMembership()
+    {
+        using var connection = new SqliteConnection("DataSource=:memory:");
+        connection.Open();
+        var options = new DbContextOptionsBuilder<AppDbContext>()
+            .UseSqlite(connection)
+            .Options;
+        using var db = new AppDbContext(options);
+        db.Database.EnsureCreated();
+
+        var plan = new MembershipPlan { Name = "Monthly", Price = 49.99m, DurationMonths = 1 };
+        var paying = new Member { FirstName = "Paying", LastName = "One", Email = "paying@test.com" };
+        var lapsed = new Member { FirstName = "Lapsed", LastName = "Two", Email = "lapsed@test.com" };
+        var cancelled = new Member { FirstName = "Cancelled", LastName = "Three", Email = "cancelled@test.com", Status = MemberStatus.Cancelled };
+        var frozen = new Member { FirstName = "Frozen", LastName = "Four", Email = "frozen@test.com", Status = MemberStatus.Frozen };
+        var newcomer = new Member { FirstName = "New", LastName = "Five", Email = "new@test.com" };
+        db.MembershipPlans.Add(plan);
+        db.Members.AddRange(paying, lapsed, cancelled, frozen, newcomer);
+        db.SaveChanges();
+
+        var now = DateTime.UtcNow;
+        void AddMembership(Member m, int endInDays) =>
+            db.MemberMemberships.Add(new MemberMembership
+            {
+                MemberId = m.Id,
+                MembershipPlanId = plan.Id,
+                StartDate = now.AddDays(endInDays - 30),
+                EndDate = now.AddDays(endInDays)
+            });
+
+        AddMembership(paying, 10);      // counts
+        AddMembership(lapsed, -5);      // status Active, but the membership ended: no
+        AddMembership(cancelled, 10);   // cancelled: no
+        AddMembership(frozen, 10);      // frozen: no
+        db.SaveChanges();               // newcomer has no membership: no
+
+        var stats = await new DashboardController(db).GetStats();
+
+        Assert.Equal(1, stats.TotalActiveMembers);
+    }
 }

@@ -3,7 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { isAxiosError } from "axios";
 import { attendanceApi } from "../api/endpoints";
 import { parseUtc } from "../utils/dates";
-import { stateLabel, stateTone } from "../utils/memberships";
+import { stateLabel, stateTone, memberStatusTone } from "../utils/memberships";
 import Badge from "../components/ui/Badge";
 import Button from "../components/ui/Button";
 import Card from "../components/ui/Card";
@@ -40,7 +40,11 @@ export function AttendancePage() {
       refetch();
     } catch (err) {
       if (isAxiosError(err) && err.response?.status === 409) {
-        setError("Member is already checked in.");
+        setError(
+          typeof err.response.data === "string"
+            ? err.response.data
+            : "Check-in is not allowed.",
+        );
       } else {
         setError("Failed to check in. Please try again.");
       }
@@ -65,6 +69,11 @@ export function AttendancePage() {
               <Badge tone={stateTone[selected.membershipState]}>
                 {stateLabel[selected.membershipState]}
               </Badge>
+              {selected.status !== "Active" && (
+                <Badge tone={memberStatusTone[selected.status] ?? "neutral"}>
+                  {selected.status}
+                </Badge>
+              )}
             </div>
             <div className="flex gap-2">
               <Button

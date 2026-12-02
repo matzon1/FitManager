@@ -47,4 +47,27 @@ public class AttendanceControllerTests
 
     }
 
+    [Theory]
+    [InlineData(MemberStatus.Cancelled)]
+    [InlineData(MemberStatus.Frozen)]
+    public async Task CheckIn_CancelledOrFrozenMember_ReturnsConflictAndSavesNothing(MemberStatus status)
+    {
+        using var connection = new SqliteConnection("DataSource=:memory:");
+        connection.Open();
+        var options = new DbContextOptionsBuilder<AppDbContext>()
+            .UseSqlite(connection)
+            .Options;
+        using var db = new AppDbContext(options);
+        db.Database.EnsureCreated();
+
+        var member = new Member { FirstName = "Test", LastName = "Blocked", Status = status };
+        db.Members.Add(member);
+        db.SaveChanges();
+
+        var result = await new AttendanceController(db).CheckIn(member.Id);
+
+        Assert.IsType<ConflictObjectResult>(result.Result);
+        Assert.Empty(db.AttendanceLogs.ToList());
     }
+
+}
