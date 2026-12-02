@@ -22,7 +22,7 @@ public record MemberMembershipDto(int Id, int MemberId, string MemberName, strin
 public record MemberMembershipStatusDto(string State, DateTime? EndDate, int? LastPlanId, string? LastPlanName);
 public record AssignMembershipRequest(int MemberId, int MembershipPlanId, DateTime StartDate);
 public record MemberListItemDto(int Id, string FirstName, string LastName, string Email, string Phone,
-    DateTime JoinDate, string Status, string MembershipState, DateTime? MembershipEndDate);
+    DateTime JoinDate, string Status, string MembershipState, DateTime? MembershipEndDate, string? MembershipPlanName);
 
 // Payments
 public record PaymentDto(int Id, int MemberId, string MemberName, decimal Amount, DateTime PaymentDate, string Status, string Notes, string? PlanName);

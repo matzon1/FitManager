@@ -84,6 +84,7 @@ export interface MemberListItem {
   status: MemberStatus;
   membershipState: 'New' | 'Active' | 'ExpiringSoon' | 'Expired';
   membershipEndDate: string | null;
+  membershipPlanName: string | null;
 }
 
 export interface PagedResult<T> {

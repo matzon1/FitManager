@@ -469,12 +469,18 @@ export function MembersPage() {
                 <td className="px-4 py-3 text-muted">{m.email}</td>
                 <td className="px-4 py-3 text-muted">{m.phone}</td>
                 <td className="px-4 py-3">
-                  <div className="flex items-center gap-2">
+                  <div className="flex items-center gap-2 whitespace-nowrap">
                     <Badge tone={stateTone[m.membershipState]}>
                       {stateLabel[m.membershipState]}
                     </Badge>
+                    {m.membershipPlanName && (
+                      <span className="text-foreground">
+                        {m.membershipPlanName}
+                      </span>
+                    )}
                     {m.membershipEndDate && (
                       <span className="text-xs text-muted">
+                        {m.membershipState === "Expired" ? "ended" : "until"}{" "}
                         {parseUtc(m.membershipEndDate).toLocaleDateString()}
                       </span>
                     )}
