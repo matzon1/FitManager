@@ -1,7 +1,7 @@
 # FitManager
 
 Gym management app: members, membership plans, payments, and attendance.
-Built with a .NET 8 Web API and a React + TypeScript client.
+Built with a .NET 10 Web API and a React + TypeScript client.
 
 **Live demo:** https://sauan-fitmanager.duckdns.org
 Log in with `admin` / `admin123`. The demo runs on a small server and uses fake data. Anyone can change it, and I reset it from time to time.
@@ -38,7 +38,7 @@ Browser ──HTTPS──► Caddy (automatic certificate)
 In production, one container runs the API and serves the React build. The client calls `/api` on the same address, so production needs no CORS.
 
 ## Tech stack
-- **Backend:** .NET 8, ASP.NET Core Web API, Entity Framework Core, SQLite, JWT, BCrypt, FluentValidation, Swagger
+- **Backend:** .NET 10, ASP.NET Core Web API, Entity Framework Core, SQLite, JWT, BCrypt, FluentValidation, Swagger
 - **Frontend:** React 18, TypeScript, Vite, Tailwind CSS, React Query, Zustand, Axios
 - **Tests:** xUnit (controllers, validators, state calculation, JSON contract)
 - **Deployment:** Docker (multi-stage build), Docker Compose, Caddy
@@ -97,3 +97,4 @@ The live demo runs on a small Ubuntu VPS.
 - A nightly job that closes forgotten check-ins.
 - QR check-in for a kiosk at the gym door.
 - Day boundaries in the gym's time zone (today they use UTC).
+- Update the native SQLite library when a patched SQLitePCLRaw version is available (the NuGet audit reports a known issue in the bundled SQLite).
