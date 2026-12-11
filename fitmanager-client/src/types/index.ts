@@ -75,12 +75,6 @@ export interface DashboardStats {
   recentCheckIns: AttendanceLog[];
 }
 
-export interface LoginResponse {
-  token: string;
-  username: string;
-  role: UserRole;
-}
-
 export interface MemberListItem {
   id: number;
   firstName: string;
