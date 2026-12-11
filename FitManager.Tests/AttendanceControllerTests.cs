@@ -24,8 +24,6 @@ public class AttendanceControllerTests
         db.Database.EnsureCreated();   // creates the tables
 
 
-        // TODO 1: add a Member to db.Members and call db.SaveChanges()
-
 
         var member = new Member
         {
@@ -70,4 +68,33 @@ public class AttendanceControllerTests
         Assert.Empty(db.AttendanceLogs.ToList());
     }
 
+
+    [Fact]
+    public async Task Database_RejectsSecondOpenCheckIn_ForSameMember()
+    {
+        // Arrange
+        using var connection = new SqliteConnection("DataSource=:memory:");
+        connection.Open();
+
+        var options = new DbContextOptionsBuilder<AppDbContext>()
+            .UseSqlite(connection)
+            .Options;
+
+        using var db = new AppDbContext(options);
+        db.Database.EnsureCreated();
+
+        var member = new Member { FirstName = "Test", LastName = "Race" };
+        db.Members.Add(member);
+        db.SaveChanges();
+
+        // Act: insert two open check-ins directly, as a race would do,
+        // without the controller's AnyAsync check
+        db.AttendanceLogs.Add(new AttendanceLog { MemberId = member.Id });
+        await db.SaveChangesAsync();
+
+        db.AttendanceLogs.Add(new AttendanceLog { MemberId = member.Id });
+
+        // Assert: the database itself rejects the second one
+        await Assert.ThrowsAsync<DbUpdateException>(() => db.SaveChangesAsync());
+    }
 }

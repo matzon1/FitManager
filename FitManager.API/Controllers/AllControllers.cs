@@ -7,6 +7,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using System.Numerics;
+using Microsoft.Data.Sqlite;
 
 namespace FitManager.API.Controllers;
 
@@ -204,7 +205,16 @@ public class AttendanceController(AppDbContext db) : ControllerBase
            return Conflict("Member is already checked in");
         var log = new AttendanceLog { MemberId = memberId };
         db.AttendanceLogs.Add(log);
-        await db.SaveChangesAsync();
+        try
+        {
+            await db.SaveChangesAsync();
+        }
+        catch (DbUpdateException ex) when (ex.InnerException is SqliteException { SqliteErrorCode: 19 })
+        {
+            // Another request checked this member in at the same moment.
+            // The unique index stopped the duplicate, so we answer as in the normal check above.
+            return Conflict("Member is already checked in");
+        }
         return Ok(new AttendanceLogDto(log.Id, log.MemberId, member.FirstName + " " + member.LastName, log.CheckInTime, log.CheckOutTime));
     }
 

@@ -15,7 +15,7 @@ namespace FitManager.API.Migrations
         protected override void BuildModel(ModelBuilder modelBuilder)
         {
 #pragma warning disable 612, 618
-            modelBuilder.HasAnnotation("ProductVersion", "8.0.0");
+            modelBuilder.HasAnnotation("ProductVersion", "10.0.0");
 
             modelBuilder.Entity("FitManager.API.Models.AppUser", b =>
                 {
@@ -56,7 +56,9 @@ namespace FitManager.API.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("MemberId");
+                    b.HasIndex("MemberId")
+                        .IsUnique()
+                        .HasFilter("\"CheckOutTime\" IS NULL");
 
                     b.ToTable("AttendanceLogs");
                 });

@@ -18,6 +18,11 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             .HasIndex(m => m.Email)
             .IsUnique();
 
+        modelBuilder.Entity<AttendanceLog>()
+            .HasIndex(a => a.MemberId)
+            .IsUnique()
+            .HasFilter("\"CheckOutTime\" IS NULL");
+
         modelBuilder.Entity<MembershipPlan>()
             .Property(p => p.Price)
             .HasColumnType("decimal(10,2)");
@@ -27,9 +32,9 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             .HasColumnType("decimal(10,2)");
 
         modelBuilder.Entity<MemberMembership>()
-            .HasOne(mm => mm.Member)
-            .WithMany(m => m.MemberMemberships)
-            .HasForeignKey(mm => mm.MemberId);
+              .HasOne(mm => mm.MembershipPlan)
+              .WithMany(p => p.MemberMemberships)
+              .HasForeignKey(mm => mm.MembershipPlanId);
 
         modelBuilder.Entity<MemberMembership>()
             .HasOne(mm => mm.MembershipPlan)
