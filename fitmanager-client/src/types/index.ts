@@ -37,7 +37,7 @@ export interface MemberPayment {
   id: number;
   amount: number;
   paymentDate: string;
-  status: string;
+  status: PaymentStatus;
   notes: string;
   planName: string | null;
   periodStart: string | null;
