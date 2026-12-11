@@ -1,9 +1,13 @@
 import api from './client';
-import type { Member, MembershipPlan, MemberPayment, Payment, AttendanceLog, DashboardStats, LoginResponse, MemberMembershipStatus, MemberListItem, PagedResult } from '../types';
+import type { Member, AuthUser, MembershipPlan, MemberPayment, Payment, AttendanceLog, DashboardStats, MemberMembershipStatus, MemberListItem, PagedResult } from '../types';
+
+
 
 export const authApi = {
   login: (username: string, password: string) =>
-    api.post<LoginResponse>('/auth/login', { username, password }).then(r => r.data),
+    api.post<AuthUser>('/auth/login', { username, password }).then(r => r.data),
+  logout: () => api.post('/auth/logout'),
+  me: () => api.get<AuthUser>('/auth/me').then(r => r.data),
 };
 
 

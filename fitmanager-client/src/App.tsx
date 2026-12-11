@@ -7,13 +7,21 @@ import { MembersPage } from "./pages/MembersPage";
 import { PaymentsPage } from "./pages/PaymentsPage";
 import { AttendancePage } from "./pages/AttendancePage";
 import { LoginPage } from "./pages/LoginPage";
+import { useEffect } from "react";
 
 const queryClient = new QueryClient();
 
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
+  const isChecking = useAuthStore((s) => s.isChecking);
+  if (isChecking) return null;
   return isAuthenticated ? <>{children}</> : <Navigate to="/login" replace />;
 }
+
+const checkSession = useAuthStore((s) => s.checkSession);
+useEffect(() => {
+  checkSession();
+}, [checkSession]);
 
 export default function App() {
   return (

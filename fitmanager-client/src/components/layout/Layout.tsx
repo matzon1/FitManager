@@ -26,8 +26,8 @@ const SidebarContent = ({ onNavigate }: { onNavigate?: () => void }) => {
   const location = useLocation();
   const navigate = useNavigate();
   const { username, role, logout } = useAuthStore();
-  const handleLogout = () => {
-    logout();
+  const handleLogout = async () => {
+    await logout();
     navigate("/login");
   };
   const { theme, toggleTheme } = useThemeStore();
