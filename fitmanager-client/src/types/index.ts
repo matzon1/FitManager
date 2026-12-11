@@ -2,6 +2,7 @@ export type MemberStatus = 'Active' | 'Frozen' | 'Expired' | 'Cancelled';
 export type PaymentStatus = 'Paid' | 'Pending' | 'Overdue' | 'Refunded';
 export type MembershipStatus = 'Active' | 'Expired' | 'Cancelled';
 export type UserRole = 'Admin' | 'Staff';
+export type MembershipState = 'New' | 'Active' | 'ExpiringSoon' | 'Expired';
 
 export interface Member {
   id: number;
@@ -23,8 +24,10 @@ export interface MembershipPlan {
   isActive: boolean;
 }
 
+
+
 export interface MemberMembershipStatus {
-  state: 'New' | 'Active' | 'ExpiringSoon' | 'Expired';
+  state: MembershipState;
   endDate: string | null;
   lastPlanId: number | null;
   lastPlanName: string | null;
@@ -82,7 +85,7 @@ export interface MemberListItem {
   phone: string;
   joinDate: string;
   status: MemberStatus;
-  membershipState: 'New' | 'Active' | 'ExpiringSoon' | 'Expired';
+  membershipState: MembershipState;
   membershipEndDate: string | null;
   membershipPlanName: string | null;
 }
