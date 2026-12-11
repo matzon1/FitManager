@@ -11,7 +11,7 @@ import Card from "../components/ui/Card";
 import { Input, Select } from "../components/ui/Field";
 import PlanPicker from "./PlanPicker";
 import { membersApi, paymentsApi, plansApi } from "../api/endpoints";
-import type { MemberListItem } from "../types";
+import type { MemberListItem, MemberStatus } from "../types";
 import { useAuthStore as useAuth } from "../store/authStore";
 import { useDebounce } from "../hooks/useDebounce";
 import { parseUtc } from "../utils/dates";
@@ -22,11 +22,6 @@ import Pagination from "../components/Pagination";
 import { isAxiosError } from "axios";
 
 // The server sends the status as text, but it wants a number when we save
-const statusValues: Record<string, number> = {
-  Active: 0,
-  Frozen: 1,
-  Cancelled: 3,
-};
 
 const baseHeaders = ["Name", "Email", "Phone", "Membership", "Status"];
 
@@ -45,7 +40,7 @@ const emptyForm = {
   dateOfBirth: "",
 };
 
-const emptyEdit = { ...emptyForm, status: 0 };
+const emptyEdit = { ...emptyForm, status: "Active" as MemberStatus };
 
 export function MembersPage() {
   const queryClient = useQueryClient();
@@ -180,7 +175,7 @@ export function MembersPage() {
         email: m.email,
         phone: m.phone,
         dateOfBirth: m.dateOfBirth.slice(0, 10),
-        status: statusValues[m.status] ?? 0,
+        status: m.status,
       });
       closePanel();
       setEditingId(id);
@@ -367,12 +362,15 @@ export function MembersPage() {
               aria-label="Member status"
               value={editForm.status}
               onChange={(e) =>
-                setEditForm({ ...editForm, status: Number(e.target.value) })
+                setEditForm({
+                  ...editForm,
+                  status: e.target.value as MemberStatus,
+                })
               }
             >
-              <option value={0}>Active</option>
-              <option value={1}>Frozen</option>
-              <option value={3}>Cancelled</option>
+              <option value="Active">Active</option>
+              <option value="Frozen">Frozen</option>
+              <option value="Cancelled">Cancelled</option>
             </Select>
 
             {editError && (
