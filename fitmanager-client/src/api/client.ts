@@ -1,23 +1,15 @@
 import axios from 'axios';
 
 const api = axios.create({
-  baseURL:
-    import.meta.env.VITE_API_URL ??
-    (import.meta.env.PROD ? '/api' : 'http://localhost:57264/api'),
-});
-
-api.interceptors.request.use((config) => {
-  const token = localStorage.getItem('token');
-  if (token) config.headers.Authorization = `Bearer ${token}`;
-  return config;
+  baseURL: import.meta.env.VITE_API_URL ?? '/api',
 });
 
 api.interceptors.response.use(
   (res) => res,
   (err) => {
-      const isLoginRequest = err.config?.url?.includes('/auth/login');
-    if (err.response?.status === 401 && !isLoginRequest) {
-      localStorage.removeItem('token');
+    const url = err.config?.url ?? '';
+    const isAuthCheck = url.includes('/auth/login') || url.includes('/auth/me');
+    if (err.response?.status === 401 && !isAuthCheck) {
       window.location.href = '/login';
     }
     return Promise.reject(err);

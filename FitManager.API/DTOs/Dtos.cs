@@ -5,6 +5,7 @@ namespace FitManager.API.DTOs;
 // Auth
 public record LoginRequest(string Username, string Password);
 public record LoginResponse(string Token, string Username, string Role);
+public record AuthUserResponse(string Username, string Role);
 
 // Members
 public record MemberDto(int Id, string FirstName, string LastName, string Email, string Phone, DateTime DateOfBirth, DateTime JoinDate, string Status);

@@ -22,7 +22,7 @@ export function LoginPage() {
     setError("");
     try {
       const data = await authApi.login(username, password);
-      login(data.token, data.username, data.role);
+      login(data.username, data.role);
       navigate("/");
     } catch (err) {
       if (isAxiosError(err) && err.response?.status === 401) {

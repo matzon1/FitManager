@@ -24,6 +24,10 @@ export interface MembershipPlan {
   isActive: boolean;
 }
 
+export interface AuthUser {
+  username: string;
+  role: UserRole;
+}
 
 
 export interface MemberMembershipStatus {
