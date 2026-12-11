@@ -18,12 +18,12 @@ function ProtectedRoute({ children }: { children: React.ReactNode }) {
   return isAuthenticated ? <>{children}</> : <Navigate to="/login" replace />;
 }
 
-const checkSession = useAuthStore((s) => s.checkSession);
-useEffect(() => {
-  checkSession();
-}, [checkSession]);
-
 export default function App() {
+  const checkSession = useAuthStore((s) => s.checkSession);
+  useEffect(() => {
+    checkSession();
+  }, [checkSession]);
+
   return (
     <QueryClientProvider client={queryClient}>
       <BrowserRouter>
