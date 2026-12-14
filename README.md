@@ -99,4 +99,3 @@ The live demo runs on a small Ubuntu VPS.
 - A nightly job that closes forgotten check-ins.
 - QR check-in for a kiosk at the gym door.
 - Day boundaries in the gym's time zone (today they use UTC).
-- Update the native SQLite library when a patched SQLitePCLRaw version is available (the NuGet audit reports a known issue in the bundled SQLite).
