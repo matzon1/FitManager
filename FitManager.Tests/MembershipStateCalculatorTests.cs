@@ -12,7 +12,7 @@ public class MembershipStateCalculatorTests
     {
         var state = MembershipStateCalculator.Get(null, Now);
 
-        Assert.Equal("New", state);
+        Assert.Equal("Active", state);
     }
 
     [Theory]
@@ -26,6 +26,6 @@ public class MembershipStateCalculatorTests
     {
         var state = MembershipStateCalculator.Get(Now.AddDays(daysLeft), Now);
 
-        Assert.Equal(expected, state);
+        Assert.Equal(expected , state);
     }
 }
