@@ -1,5 +1,7 @@
 # FitManager
 
+[![CI](https://github.com/matzon1/FitManager/actions/workflows/ci.yml/badge.svg)](https://github.com/matzon1/FitManager/actions/workflows/ci.yml)
+
 Gym management app: members, membership plans, payments, and attendance.
 Built with a .NET 10 Web API and a React + TypeScript client.
 
@@ -46,7 +48,7 @@ In production, one container runs the API and serves the React build. The client
 ## Run locally
 
 ### Prerequisites
-- .NET 8 SDK
+- .NET 10 SDK
 - Node.js (LTS)
 
 ### Backend
