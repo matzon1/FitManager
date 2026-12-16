@@ -2,12 +2,13 @@ using FitManager.API.Data;
 using FitManager.API.DTOs;
 using FitManager.API.Models;
 using FitManager.API.Services;
+using FluentValidation;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
+using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
-using FluentValidation;
 
 namespace FitManager.API.Controllers;
 
@@ -91,9 +92,16 @@ public class MembersController(AppDbContext db, IValidator<CreateMemberRequest> 
             DateOfBirth = req.DateOfBirth
         };  
         db.Members.Add(member);
-        await db.SaveChangesAsync();
+        try
+        {
+            await db.SaveChangesAsync();
+        }
+        catch (DbUpdateException ex) when (ex.InnerException is SqliteException { SqliteErrorCode: 19 })
+        {
+            return Conflict("A member with this email already exists.");
+        }
         return CreatedAtAction(nameof(GetById), new { id = member.Id },
-            new MemberDto(member.Id, member.FirstName, member.LastName, member.Email, member.Phone, member.DateOfBirth, member.JoinDate, member.Status.ToString()));
+        new MemberDto(member.Id, member.FirstName, member.LastName, member.Email, member.Phone, member.DateOfBirth, member.JoinDate, member.Status.ToString()));
     }
 
     [HttpPut("{id}")]
@@ -104,17 +112,24 @@ public class MembersController(AppDbContext db, IValidator<CreateMemberRequest> 
         if(!validation.IsValid) return ValidationProblem(new ValidationProblemDetails(validation.ToDictionary()));
         var member = await db.Members.FindAsync(id);
         if (member is null) return NotFound();
-        member.FirstName = req.FirstName;
-        member.LastName = req.LastName;
         var email = req.Email.Trim().ToLowerInvariant();
         if (await db.Members.AnyAsync(m => m.Id != id && m.Email.ToLower() == email))
             return Conflict("A member with this email already exists.");
+        member.FirstName = req.FirstName.Trim();
+        member.LastName = req.LastName.Trim();
         member.Email = email;
-        member.Phone = req.Phone;
+        member.Phone = req.Phone.Trim();
         member.DateOfBirth = req.DateOfBirth;
         member.Status = req.Status;
-        await db.SaveChangesAsync();
-        return NoContent();
+        try
+        {
+            await db.SaveChangesAsync();
+            return NoContent();
+        }
+        catch (DbUpdateException ex) when (ex.InnerException is SqliteException { SqliteErrorCode: 19 })
+        {
+            return Conflict("A member with this email already exists.");
+        }
     }
     [HttpDelete("{id}")]
     [Authorize(Roles = "Admin")]

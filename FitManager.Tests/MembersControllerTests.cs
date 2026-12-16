@@ -26,6 +26,39 @@ public class MembersControllerTests
         new(db, new CreateMemberRequestValidator(), new UpdateMemberRequestValidator());
 
     [Fact]
+    public async Task Database_RejectsSecondMember_WithSameEmail()
+    {
+        using var connection = new SqliteConnection("DataSource=:memory:");
+        connection.Open();
+        using var db = CreateDb(connection);
+        db.Members.Add(new Member { FirstName = "Alice", LastName = "Smith", Email = "alice@example.com" });
+        db.SaveChanges();
+
+        db.Members.Add(new Member { FirstName = "Other", LastName = "Person", Email = "alice@example.com" });
+
+
+        await Assert.ThrowsAsync<DbUpdateException>(() => db.SaveChangesAsync());
+    }
+
+    [Fact]
+    public async Task Update_TrimsNamesAndPhone()
+    {
+        using var connection = new SqliteConnection("DataSource=:memory:");
+        connection.Open();
+        using var db = CreateDb(connection);
+        var alice = new Member { FirstName = "Alice", LastName = "Smith", Email = "alice@example.com" };
+        db.Members.Add(alice);
+        db.SaveChanges();
+        var request = new UpdateMemberRequest("  Alice  ", "  Smith  ", "alice@example.com", "  123456  ", new DateTime(1990, 1, 1), MemberStatus.Active);
+        var result = await CreateController(db).Update(alice.Id, request);
+
+        Assert.IsType<NoContentResult>(result);
+        Assert.Equal("Alice", alice.FirstName);
+        Assert.Equal("Smith", alice.LastName);
+        Assert.Equal("123456", alice.Phone);
+    }
+
+    [Fact]
     public async Task Create_EmailAlreadyUsed_ReturnsConflict()
     {
         using var connection = new SqliteConnection("DataSource=:memory:");
