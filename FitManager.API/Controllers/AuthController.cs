@@ -3,6 +3,8 @@ using FitManager.API.DTOs;
 using FitManager.API.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
+
 
 namespace FitManager.API.Controllers;
 
@@ -13,6 +15,7 @@ public class AuthController(AuthService authService) : ControllerBase
     private const string CookieName = "fm_token";
 
     [HttpPost("login")]
+    [EnableRateLimiting("login")]
     public async Task<ActionResult<AuthUserResponse>> Login(LoginRequest request)
     {
         var result = await authService.LoginAsync(request);
