@@ -31,6 +31,10 @@ export function LoginPage() {
         setError(
           "Cannot reach the server. Check your connection and try again.",
         );
+      } else if (isAxiosError(err) && err.response?.status === 429) {
+        setError(
+          "Too many login attempts. Please wait a minute and try again.",
+        );
       } else {
         setError("Something went wrong. Please try again.");
       }
