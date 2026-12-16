@@ -386,7 +386,6 @@ export function MembersPage() {
                 onClick={() => {
                   closeEdit();
                   closePanel();
-                  setShowForm(true);
                 }}
               >
                 Cancel
