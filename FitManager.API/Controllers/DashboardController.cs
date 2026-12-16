@@ -23,12 +23,16 @@ public class DashboardController(AppDbContext db) : ControllerBase
         var activeMembers = await db.Members.CountAsync(m =>
             m.Status == MemberStatus.Active &&
             m.MemberMemberships.Any(mm => mm.EndDate >= now));
+        var (startOfMonth, endOfMonth) = GymClock.GetMonth(now);
         var paidAmounts = await db.Payments
-            .Where(p => p.Status == PaymentStatus.Paid && p.PaymentDate.Month == now.Month && p.PaymentDate.Year == now.Year)
+            .Where(p => p.Status == PaymentStatus.Paid && p.PaymentDate >= startOfMonth && p.PaymentDate < endOfMonth)
             .Select(p => p.Amount)
             .ToListAsync();
+
         var revenueThisMonth = paidAmounts.Sum();
-        var checkInsToday = await db.AttendanceLogs.CountAsync(a => a.CheckInTime.Date == now.Date);
+        var startOfToday = GymClock.GetDay(now).Start;
+        var endOfToday = GymClock.GetDay(now).End;
+        var checkInsToday = await db.AttendanceLogs.CountAsync(a => a.CheckInTime >= startOfToday && a.CheckInTime < endOfToday);
         var limit = now.AddDays(MembershipStateCalculator.ExpiringSoonDays);
         var expiringSoon = await db.MemberMemberships
             .CountAsync(mm => mm.EndDate >= now && mm.EndDate <= limit
