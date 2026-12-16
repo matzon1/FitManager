@@ -5,7 +5,7 @@
 Gym management app: members, membership plans, payments, and attendance.
 Built with a .NET 10 Web API and a React + TypeScript client.
 
-**Live demo:** https://sauan-fitmanager.duckdns.org
+**Live demo:** https://fitmanager.matiassauan.com
 Log in with `admin` / `admin123`. The demo runs on a small server and uses fake data. Anyone can change it, and I reset it from time to time.
 
 | Login | Dashboard |
