@@ -1,11 +1,13 @@
 using FitManager.API.Data;
 using FitManager.API.DTOs;
 using FitManager.API.Models;
+using FitManager.API.Services;
 using FluentValidation;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.Data.Sqlite;
+using Microsoft.EntityFrameworkCore;
+using FitManager.API.Services;
 
 namespace FitManager.API.Controllers;
 
@@ -17,10 +19,12 @@ public class AttendanceController(AppDbContext db) : ControllerBase
     [HttpGet]
     public async Task<IEnumerable<AttendanceLogDto>> GetToday()
     {
-        var today = DateTime.UtcNow.Date;
+        var now = DateTime.UtcNow;
+        var startOfToday = GymClock.GetDay(now).Start;
+        var endOfToday = GymClock.GetDay(now).End;
         return await db.AttendanceLogs
             .Include(a => a.Member)
-            .Where(a => a.CheckInTime.Date == today || a.CheckOutTime == null)
+            .Where(a => (a.CheckInTime >= startOfToday && a.CheckInTime < endOfToday) || a.CheckOutTime == null)
             .OrderByDescending(a => a.CheckInTime)
             .Select(a => new AttendanceLogDto(a.Id, a.MemberId, a.Member.FirstName + " " + a.Member.LastName, a.CheckInTime, a.CheckOutTime))
             .ToListAsync();
